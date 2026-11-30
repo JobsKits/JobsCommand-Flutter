@@ -709,15 +709,26 @@ jobs_prepare_project() {
   if [[ "$JOBS_SDK_FAMILY" == harmony && ! -d "$PROJECT_ROOT/ohos" ]]; then return 0; fi
   jobs_optional '是否选择已连接设备并运行 Flutter 工程' || { result=$?; (( result == 1 )) && return 0; return "$result"; }
   local devices="" rows="" selected="" i=1
-  devices="$("$flutter" devices --machine)" || return $?
-  rows="$(print -r -- "$devices" | jobs_config devices "$JOBS_SDK_FAMILY")" || return $?
-  [[ -n "$rows" ]] || { jobs_error '没有符合目标平台的设备。先启动模拟器或连接已授权真机。'; return 1; }
-  local -a choices=("${(@f)rows}")
-  for selected in "${choices[@]}"; do jobs_note "$i、$selected"; (( i += 1 )); done
-  jobs_read "$(jobs_prompt_render '设备编号（回车=1）：')" || return $?
-  answer="${REPLY:-1}"
-  [[ "$answer" == <-> ]] && (( answer >= 1 && answer <= ${#choices[@]} )) || { jobs_error '设备编号无效。'; return 1; }
-  selected="${choices[$answer]%%$'\t'*}"
+  local -a choices=()
+  while true; do
+    devices="$("$flutter" devices --machine)" || return $?
+    rows="$(print -r -- "$devices" | jobs_config devices "$JOBS_SDK_FAMILY")" || return $?
+    choices=()
+    [[ -z "$rows" ]] || choices=("${(@f)rows}")
+    (( ${#choices[@]} )) || jobs_note '暂无符合目标平台的设备；可先启动模拟器或连接已授权真机。'
+    i=1
+    for selected in "${choices[@]}"; do jobs_note "$i、$selected"; (( i += 1 )); done
+    jobs_note 'R、刷新设备'
+    jobs_read "$(jobs_prompt_render '设备编号（回车=1，Q 取消）：')" || return $?
+    answer="${REPLY:-1}"
+    case "$answer" in
+      [rR]) continue ;;
+      [qQ]) return 130 ;;
+    esac
+    [[ "$answer" == <-> ]] && (( answer >= 1 && answer <= ${#choices[@]} )) || { jobs_error '设备编号无效。'; return 1; }
+    selected="${choices[$answer]%%$'\t'*}"
+    break
+  done
   "$PROJECT_ROOT/.jobs-flutter/flutter" run -d "$selected"
 }
 # 按已选用途串联工程准备与运行，取消立即停止。

@@ -1410,14 +1410,19 @@ hs_query_state() {
   parsed="$(hs_json images "$HS_IMAGES")" || { hs_error '镜像 JSON 无法按官方字段解析，未创建模拟器。'; return 1; }
   HS_ROWS=("${(@f)parsed}")
   [[ -n "$parsed" ]] || HS_ROWS=()
-  result=0
+  hs_refresh_instance_names || return $?
+  hs_log "ℹ 已下载 Release 镜像：${#HS_ROWS[@]}；已有实例：${#HS_NAMES[@]}。"
+}
+
+hs_refresh_instance_names() {
+  local result=0 parsed=""
   HS_INSTANCES="$(hs_query_output -list -details)" || result=$?
   (( result == 0 )) || { hs_error "Emulator -list -details 失败，退出码 $result。"; return "$result"; }
   parsed="$(hs_json names "$HS_INSTANCES")" || { hs_error '实例 JSON 无法按官方字段解析，停止以保护已有设备。'; return 1; }
   HS_NAMES=("${(@f)parsed}")
   [[ -n "$parsed" ]] || HS_NAMES=()
-  hs_log "ℹ 已下载 Release 镜像：${#HS_ROWS[@]}；已有实例：${#HS_NAMES[@]}。"
 }
+
 
 # 6.1.1.200 实测空清单使用这两种非 JSON 响应；只接受退出码 0 与精确文案。
 hs_query_output() {
@@ -1659,21 +1664,25 @@ jobs_harmony_select_and_start() {
   while true; do
     choices=("${HS_NAMES[@]}")
     create=0
-    if (( ${#choices[@]} == 0 )); then
-      (( allow_create )) || { hs_error '当前入口只打开已实例化设备；未发现可用实例，未创建或启动。'; return 1; }
-      create=1
-    else
-      (( ! allow_create )) || choices+=('➕ 初始化新的鸿蒙模拟器')
-      JOBS_FZF_INITIAL_QUERY="${HS_INSTANCE_QUERY:-}" jobs_fzf_pick '选择鸿蒙模拟器' root "${choices[@]}" || return $?
-      HS_INSTANCE_QUERY="${JOBS_FZF_QUERY:-}"
-      selected="$JOBS_FZF_SELECTED"
-      if [[ "$selected" == '➕ 初始化新的鸿蒙模拟器' ]]; then create=1; else HS_NAME="$selected"; fi
-    fi
+    local -a menu=("${choices[@]}" '刷新设备')
+    (( ! allow_create )) || menu+=('➕ 初始化新的鸿蒙模拟器')
+    JOBS_FZF_INITIAL_QUERY="${HS_INSTANCE_QUERY:-}" jobs_fzf_pick '选择鸿蒙模拟器' root "${menu[@]}" || return $?
+    HS_INSTANCE_QUERY="${JOBS_FZF_QUERY:-}"
+    selected="$JOBS_FZF_SELECTED"
+    case "$selected" in
+      '刷新设备')
+        hs_refresh_instance_names || return $?
+        HS_INSTANCE_QUERY=""
+        continue
+        ;;
+      '➕ 初始化新的鸿蒙模拟器') create=1 ;;
+      *) HS_NAME="$selected" ;;
+    esac
     if (( create )); then
       if (( ! prepared )); then hs_prepare_environment || return $?; prepared=1; fi
       result=0
       HS_PICKER_LEVEL=child hs_select_image || result=$?
-      if (( result == 20 )); then (( ${#choices[@]} )) && continue; return 130; fi
+      (( result != 20 )) || continue
       (( result == 0 )) || return "$result"
       while true; do
         HS_START=0
@@ -1686,7 +1695,7 @@ jobs_harmony_select_and_start() {
         fi
         break
       done
-      if (( result == 20 )); then (( ${#choices[@]} )) && continue; return 130; fi
+      (( result != 20 )) || continue
       (( result == 0 )) || return "$result"
       current="$(hs_query_output -list -details)" || return $?
       parsed="$(hs_json names "$current")" || return $?

@@ -1694,17 +1694,17 @@ run_original_logic() {
 
     jobs_fzf_ensure || return $?
 
-    avds=($("$ANDROID_HOME/emulator/emulator" -list-avds))
-    if [[ ${#avds[@]} -eq 0 ]]; then
-      error_echo "❌ 未找到任何 AVD，请先使用 avdmanager 创建模拟器"
-      exit 1
-    fi
-
-    selected_avd="$(jobs_fzf_choose '选择要启动的模拟器（默认取消）' root "${avds[@]}")" || return $?
-    if [[ -z "$selected_avd" ]]; then
-      error_echo "❌ 未选择 AVD，已取消"
-      exit 1
-    fi
+    local avd_list=""
+    local -a avds=()
+    while true; do
+      avd_list="$("$ANDROID_HOME/emulator/emulator" -list-avds)" || return $?
+      avds=()
+      [[ -z "$avd_list" ]] || avds=("${(@f)avd_list}")
+      (( ${#avds[@]} )) || warn_echo '暂无可用 AVD，可使用 Android Studio 新建后刷新。'
+      avds+=('刷新设备')
+      selected_avd="$(jobs_fzf_choose '选择要启动的模拟器（默认取消）' root "${avds[@]}")" || return $?
+      [[ "$selected_avd" != '刷新设备' ]] && break
+    done
 
     highlight_echo "🚀 启动模拟器：$selected_avd ..."
     nohup "$ANDROID_HOME/emulator/emulator" -avd "$selected_avd" >/dev/null 2>&1 &

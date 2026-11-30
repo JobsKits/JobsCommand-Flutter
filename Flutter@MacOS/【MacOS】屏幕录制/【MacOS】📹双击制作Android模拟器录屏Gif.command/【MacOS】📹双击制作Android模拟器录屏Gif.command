@@ -1853,12 +1853,25 @@ EOF
   # ✅ 设备选择（stdout 只输出 serial；其余提示走 stderr 或由外层打印）
   pick_device() {
     if [[ -n "$SERIAL" ]]; then printf '%s' "$SERIAL"; return 0; fi
-    local list="" result=0
+    local list selected
     local -a device_rows
-    list="$(adb devices | awk 'NR>1 && $2=="device"{print $1}')" || return $?
-    [[ -n "$list" ]] || { print -u2 -r -- '✖ 未发现在线设备；保留已有设备状态。'; return 1; }
-    device_rows=("${(@f)list}")
-    jobs_fzf_choose '选择录制设备（默认取消）' root "${device_rows[@]}"
+    while true; do
+      device_rows=()
+      if list="$(adb devices)"; then
+        list="$(printf '%s\n' "$list" | awk 'NR>1 && $2=="device"{print $1}')"
+        if [[ -n "$list" ]]; then
+          device_rows=("${(@f)list}")
+        else
+          print -u2 -r -- '未发现在线设备。连接后可选择「刷新设备」。'
+        fi
+      else
+        print -u2 -r -- '无法读取 Android 设备列表。可选择「刷新设备」重试。'
+      fi
+      selected="$(jobs_fzf_choose '选择录制设备（默认取消）' root "${device_rows[@]}" '刷新设备')" || return $?
+      [[ "$selected" == '刷新设备' ]] && continue
+      printf '%s' "$selected"
+      return 0
+    done
   }
   # ✅ 清理路径（stdout 只输出路径）
   sanitize_path() {

@@ -714,7 +714,7 @@ function Invoke-JobsHarmonySimulatorAction {
     Remove-Variable -Name HarmonyLog -Scope Script -ErrorAction SilentlyContinue
     $script:HarmonyLicensesConfirmed = $false
     Write-JobsEnterChoiceText ('Jobs 新建 Harmony 模拟器 · 来源：' + $PSScriptRoot) -ForegroundColor Cyan
-    Write-JobsEnterChoiceText '仅支持 x64 Windows 10 / 11 物理机；缺少兼容工具时从 SDL 镜像免登录下载 CLT 6.1.1.280（约 2.60 GB）。'
+    Write-JobsEnterChoiceText '仅支持 x64 Windows 10 / 11 物理机。缺少兼容工具时，从 SDL 目录发现 Windows x64 CLT（约 2.60 GB），核对已审阅制品的大小和 SHA-256 后安装。'
     Write-JobsEnterChoiceText '回车授权校验并安装缺失工具依赖到独立目录；健康工具不升级。缺镜像时读取官方清单，按实际清单选择所需稳定手机镜像；创建与启动分别默认取消。键盘选择器缺失时沿当前流程准备 fzf。'
     Write-JobsEnterChoiceText '华为官网下载工具需登录；SDL 是工具包的替代下载源，不含系统镜像。下载或启动前展示随附许可原文，回车表示本人同意；非空输入取消。不覆盖旧实例、不改系统代理或持久 PATH；仅当前流程刷新所需工具搜索路径。'
     Write-JobsEnterChoiceText '手机等模拟器受官方中国大陆使用区域限制；需要账号授权的镜像请在 DevEco Studio 操作，不绕过限制。'

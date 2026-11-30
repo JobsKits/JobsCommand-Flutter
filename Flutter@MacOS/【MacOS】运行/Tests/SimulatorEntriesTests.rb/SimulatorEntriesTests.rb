@@ -307,28 +307,46 @@ class SimulatorEntriesTests < Minitest::Test
     refute status.success?
     assert_includes output,'FVM'
   end
-  def test_existing_instance_does_not_initialize
+  def test_refresh_requeries_instances_and_starts_only_the_new_selection
     output,status=Open3.capture2e('/bin/zsh','-c',<<~'ZSH','test',File.join(OPEN,'【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'))
       source "$1"
-      HS_NAMES=('Existing Phone')
-      hs_choose() { print -r -- 'Existing Phone'; }
+      HS_NAMES=('Old Phone')
+      jobs_fzf_pick() {
+        if [[ "$2" == confirm-root ]]; then return 0; fi
+        [[ "$4" == '刷新设备' ]] || return 99
+        case "$3" in
+          'Old Phone') JOBS_FZF_SELECTED='刷新设备' ;;
+          'New Phone') JOBS_FZF_SELECTED='New Phone' ;;
+          *) return 99 ;;
+        esac
+      }
+      hs_query_output() { [[ "$*" == '-list -details' ]] || return 99; print '[]'; }
+      hs_json() { print -r -- 'New Phone'; }
       hs_prepare_environment() { print BAD_INITIALIZE; return 9; }
       hs_review_licenses() { return 0; }
       jobs_harmony_start_backend() { print -r -- "START:$1"; }
       jobs_harmony_select_and_start 0
     ZSH
     assert status.success?,output
-    assert_includes output,'START:Existing Phone'
+    assert_includes output,'START:New Phone'
+    refute_includes output,'START:Old Phone'
     refute_includes output,'BAD_INITIALIZE'
   end
-  def test_open_empty_list_does_not_initialize
-    output,status=Open3.capture2e('/bin/zsh','-c','source "$1"; HS_NAMES=(); hs_prepare_environment(){print BAD;}; jobs_harmony_select_and_start 0','test',File.join(OPEN,'【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'))
-    refute status.success?
+  def test_open_empty_list_allows_refresh_without_creating
+    output,status=Open3.capture2e('/bin/zsh','-c',<<~'ZSH','test',File.join(OPEN,'【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'))
+      source "$1"
+      HS_NAMES=()
+      jobs_fzf_pick() { print -r -- "$3"; (( $# == 3 )) || return 99; return 130; }
+      hs_prepare_environment() { print BAD_INITIALIZE; }
+      jobs_harmony_start_backend() { print BAD_START; }
+      jobs_harmony_select_and_start 0
+    ZSH
+    assert_equal 130,status.exitstatus,output
     refute_includes output,'BAD'
-    assert_includes output,'先运行'
+    assert_includes output,'刷新设备'
   end
   def test_cancel_prevents_start_and_creation
-    output,status=Open3.capture2e('/bin/zsh','-c','source "$1"; HS_NAMES=(Existing); hs_choose(){return 130;}; jobs_harmony_start_backend(){print BAD;}; jobs_harmony_select_and_start 1','test',File.join(OPEN,'【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'))
+    output,status=Open3.capture2e('/bin/zsh','-c','source "$1"; HS_NAMES=(Existing); jobs_fzf_pick(){return 130;}; jobs_harmony_start_backend(){print BAD;}; jobs_harmony_select_and_start 1','test',File.join(OPEN,'【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'))
     assert_equal 130,status.exitstatus
     refute_includes output,'BAD'
   end
@@ -336,6 +354,11 @@ class SimulatorEntriesTests < Minitest::Test
     output,status=Open3.capture2e('/bin/zsh','-c',<<~'ZSH','test',File.join(OPEN,'【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'))
       source "$1"
       HS_NAMES=()
+      jobs_fzf_pick() {
+        if [[ "$2" == confirm-root ]]; then return 0; fi
+        [[ "$3" == '刷新设备' && "$4" == '➕ 初始化新的鸿蒙模拟器' ]] || return 99
+        JOBS_FZF_SELECTED="$4"
+      }
       hs_prepare_environment() { print PREPARE; }
       hs_select_image() { HS_NAME=NewPhone; }
       hs_create_and_verify() { print CREATE; }

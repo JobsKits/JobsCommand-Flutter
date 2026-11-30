@@ -1747,16 +1747,22 @@ run_original_logic() {
   # ✅ 选择 iOS 模拟器（fzf），并启动该设备
   select_or_create_device() {
     local device_list selected_device
+    local creator="${SCRIPT_PATH:h:h}/【MacOS】📱双击初始化iOS模拟器.command/【MacOS】📱双击初始化iOS模拟器.command"
 
-    # 获取所有可用 iOS 模拟器设备（不含 unavailable）
-    device_list=$(xcrun simctl list devices available | grep -E 'iPhone|iPad' | awk -F'[()]' '{gsub(/^[ \t]+/, "", $1); print $1 " (" $2 ")"}')
-
-    selected_device=$(echo "$device_list" | fzf --prompt="📱 选择 iOS 模拟器设备 > " --height=50% --reverse)
-
-    if [[ -z "$selected_device" ]]; then
-      error_echo "❌ 未选择模拟器设备，无法继续。"
-      exit 1
-    fi
+    while true; do
+      device_list=$(xcrun simctl list devices available | grep -E 'iPhone|iPad' | awk -F'[()]' '{gsub(/^[ \t]+/, "", $1); print $1 " (" $2 ")"}')
+      [[ -z "$device_list" ]] || device_list+=$'\n'
+      device_list+=$'刷新设备\n新建 iOS 模拟器'
+      selected_device=$(print -r -- "$device_list" | fzf --prompt="📱 选择 iOS 模拟器设备 > " --height=50% --reverse) || return $?
+      case "$selected_device" in
+        '刷新设备') continue ;;
+        '新建 iOS 模拟器')
+          [[ -f "$creator" ]] || { error_echo '未找到同目录的 iOS 模拟器初始化脚本。'; continue; }
+          /bin/zsh "$creator" || return $?
+          ;;
+        *) break ;;
+      esac
+    done
 
     ios_device_id=$(echo "$selected_device" | grep -oE '[0-9A-Fa-f\-]{36}')
     ios_device_name=$(echo "$selected_device" | sed -E 's/\s+\([0-9A-Fa-f\-]+\)$//')
@@ -1802,7 +1808,7 @@ run_original_logic() {
     pub_get                       # 执行 pub get
     fix_fake_simulator            # 修复模拟器假后台
     launch_simulator              # 启动模拟器
-    select_or_create_device       # 选择或创建模拟器设备
+    select_or_create_device || return $? # 显式选择并启动模拟器。
     run_flutter_app || return $?  # 运行 Flutter 项目
     create_shortcut               # 创建桌面快捷方式
   }

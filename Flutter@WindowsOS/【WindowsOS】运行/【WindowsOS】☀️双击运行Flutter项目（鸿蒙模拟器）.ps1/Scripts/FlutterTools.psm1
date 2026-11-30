@@ -269,12 +269,13 @@ function Write-JobsText {
     [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false))
 }
 function Select-JobsItem {
-    param([string]$Title, [object[]]$Items)
+    param([string]$Title, [object[]]$Items, [switch]$ReturnIndex)
     if ($Items.Count -eq 0) { throw ($Title + '：没有可选项。') }
     for ($i=0; $i -lt $Items.Count; $i++) { Write-JobsEnterChoiceText ('{0}、{1}' -f ($i+1), $Items[$i]) }
     $answer = Read-JobsEnterChoiceHost ($Title + '，输入序号；留空取消')
     $index = 0
     if (-not [int]::TryParse($answer, [ref]$index) -or $index -lt 1 -or $index -gt $Items.Count) { throw '未选择有效项。' }
+    if ($ReturnIndex) { return ($index - 1) }
     return $Items[$index-1]
 }
 function Import-JobsFeature {
@@ -294,12 +295,18 @@ function Get-JobsAdb {
 }
 function Get-JobsAndroidSerial {
     param([string]$Requested)
-    $adb = Get-JobsAdb
-    $text = & $adb devices
-    if ($LASTEXITCODE -ne 0) { throw 'adb devices 失败。' }
-    $serials = @($text | ForEach-Object { if ($_ -match '^(\S+)\s+device\s*$') { $Matches[1] } })
-    if ($Requested) { if ($Requested -notin $serials) { throw '指定设备未连接或未授权。' }; return $Requested }
-    return Select-JobsItem '选择 Android 设备' $serials
+    while ($true) {
+        $adb = Get-JobsAdb
+        $text = & $adb devices
+        if ($LASTEXITCODE -ne 0) { throw 'adb devices 失败。' }
+        $serials = @($text | ForEach-Object { if ($_ -match '^(\S+)\s+device\s*$') { $Matches[1] } })
+        if ($Requested) {
+            if ($Requested -notin $serials) { throw '指定设备未连接或未授权。' }
+            return $Requested
+        }
+        $index = Select-JobsItem '选择 Android 设备' ($serials + @('刷新设备')) -ReturnIndex
+        if ($index -lt $serials.Count) { return $serials[$index] }
+    }
 }
 function Invoke-JobsAndroidPrepare {
     param([switch]$Create)
@@ -325,11 +332,23 @@ function Invoke-JobsAndroidPrepare {
 }
 function Start-JobsAndroid {
     param([string]$Requested)
-    $emulator = Join-Path (Get-JobsAndroidSdk) 'emulator/emulator.exe'
-    if (-not (Test-Path -LiteralPath $emulator -PathType Leaf)) { throw 'Android emulator 缺失，请先运行配置 Android Studio 入口。' }
-    $avds = @(& $emulator -list-avds | Where-Object { $_.Trim() })
-    if ($LASTEXITCODE -ne 0) { throw '无法列出 AVD。' }
-    if (-not $Requested) { $Requested = Select-JobsItem '选择已有 AVD（没有设备时使用新建入口 -Mode Create）' $avds }
+    while ($true) {
+        $emulator = Join-Path (Get-JobsAndroidSdk) 'emulator/emulator.exe'
+        $avds = @()
+        if (Test-Path -LiteralPath $emulator -PathType Leaf) {
+            $avds = @(& $emulator -list-avds | Where-Object { $_ -cmatch '^[A-Za-z0-9_.-]+$' })
+            if ($LASTEXITCODE -ne 0) { throw '无法列出 AVD。' }
+        } elseif ($Requested) { throw 'Android emulator 缺失，请先运行配置 Android Studio 入口。' }
+        if ($Requested) { break }
+        $index = Select-JobsItem '选择已有 AVD' ($avds + @('刷新设备','新建模拟器…')) -ReturnIndex
+        if ($index -eq $avds.Count) { continue }
+        if ($index -gt $avds.Count) {
+            Invoke-JobsAndroidPrepare -Create
+            return
+        }
+        $Requested = $avds[$index]
+        break
+    }
     if ($Requested -notin $avds -or $Requested -notmatch '^[A-Za-z0-9_.-]+$') { throw '无效 AVD 名称。' }
     $module=Import-JobsFeature 'Android'
     & $module { param($s,$n) Start-JobsAndroidAvd -Sdk $s -Name $n } (Get-JobsAndroidSdk) $Requested
@@ -343,21 +362,31 @@ function Start-JobsFlutterProject {
         $oldPreference=$ErrorActionPreference
         Import-JobsSdkDownloadRoute
         Initialize-JobsSdkCommandPrerequisites $flutter @('devices','--machine') $Project
-        try { $ErrorActionPreference='Continue'; $raw = & $flutter devices --machine; $deviceExit=$LASTEXITCODE } finally { $ErrorActionPreference=$oldPreference }
-        if ($deviceExit -ne 0) { throw '无法查询 Flutter 设备。' }
-        $devices = @((($raw -join [Environment]::NewLine) | ConvertFrom-Json) | Where-Object {
-            $platform=[string]$_.targetPlatform
-            switch($Kind){
-                'web' {$platform -match '^web'}
-                'windows' {$platform -match '^windows'}
-                'physical' {$platform -match '^android' -and -not $_.emulator}
-                'emulator' {$platform -match '^android' -and $_.emulator}
-                default {$platform -match '^android'}
+        while ($true) {
+            try { $ErrorActionPreference='Continue'; $raw = & $flutter devices --machine; $deviceExit=$LASTEXITCODE } finally { $ErrorActionPreference=$oldPreference }
+            if ($deviceExit -ne 0) { throw '无法查询 Flutter 设备。' }
+            $devices = @((($raw -join [Environment]::NewLine) | ConvertFrom-Json) | Where-Object {
+                $platform = [string]$_.targetPlatform
+                $isEmulator = ($null -ne $_.PSObject.Properties['emulator'] -and $_.emulator -eq $true) -or [string]$_.id -match '^emulator-'
+                switch ($Kind) {
+                    'web' { $platform -match '^web' }
+                    'windows' { $platform -match '^windows' }
+                    'physical' { $platform -match '^android' -and -not $isEmulator }
+                    'emulator' { $platform -match '^android' -and $isEmulator }
+                    default { $platform -match '^android' }
+                }
+            })
+            $ids = @($devices | ForEach-Object { $_.id })
+            if ($Device) {
+                if ($Device -notin $ids) { throw '指定设备不在当前平台列表中。' }
+                break
             }
-        })
-        if ($devices.Count -eq 0) { throw ('当前 '+$Kind+' 平台没有可用设备。Android 需启动 AVD 或授权真机，Web 需已有浏览器，Windows 需已安装桌面工具链。') }
-        if (-not $Device) { $Device = Select-JobsItem '选择运行目标' @($devices | ForEach-Object { $_.id }) }
-        if ($Device -notin @($devices | ForEach-Object { $_.id })) { throw '指定设备不在当前平台列表中。' }
+            if ($ids.Count -eq 0) { Write-JobsEnterChoiceText '暂无可用设备。连接或启动设备后，可在本页刷新。' }
+            $index = Select-JobsItem '选择运行目标' ($ids + @('刷新设备')) -ReturnIndex
+            if ($index -eq $ids.Count) { continue }
+            $Device = $ids[$index]
+            break
+        }
         Invoke-JobsCommand $flutter @('pub','get')
         Initialize-JobsSdkCommandPrerequisites $flutter @('run','-d',$Device) $Project $Kind
         Invoke-JobsCommand $flutter @('run','-d',$Device)
@@ -668,12 +697,21 @@ function Invoke-JobsTask {
                     $oldPreference=$ErrorActionPreference
                     Import-JobsSdkDownloadRoute
                     Initialize-JobsSdkCommandPrerequisites $sdk @('devices','--machine') $root
-                    try {$ErrorActionPreference='Continue';$listing=& $sdk devices --machine;$deviceExit=$LASTEXITCODE} finally {$ErrorActionPreference=$oldPreference}
-                    if($deviceExit -ne 0){throw '鸿蒙设备查询失败。'}
-                    $devices=@((($listing -join [Environment]::NewLine)|ConvertFrom-Json)|Where-Object {$_.targetPlatform -match 'ohos|harmony'})
-                    $device=$Options.Device
-                    if(-not $device){$device=Select-JobsItem '选择鸿蒙设备' @($devices|ForEach-Object {$_.id})}
-                    if($device -notin @($devices|ForEach-Object {$_.id})){throw '指定鸿蒙设备不可用。'}
+                    $device = $Options.Device
+                    while ($true) {
+                        try {$ErrorActionPreference='Continue';$listing=& $sdk devices --machine;$deviceExit=$LASTEXITCODE} finally {$ErrorActionPreference=$oldPreference}
+                        if($deviceExit -ne 0){throw '鸿蒙设备查询失败。'}
+                        $devices=@((($listing -join [Environment]::NewLine)|ConvertFrom-Json)|Where-Object {$_.targetPlatform -match 'ohos|harmony'})
+                        $ids = @($devices | ForEach-Object { $_.id })
+                        if ($device) {
+                            if ($device -notin $ids) { throw '指定鸿蒙设备不可用。' }
+                            break
+                        }
+                        $index = Select-JobsItem '选择鸿蒙设备' ($ids + @('刷新设备')) -ReturnIndex
+                        if ($index -eq $ids.Count) { continue }
+                        $device = $ids[$index]
+                        break
+                    }
                     Initialize-JobsSdkCommandPrerequisites $sdk @('run','-d',$device) $root 'ohos'
                     Invoke-JobsCommand $sdk @('pub','get'); Invoke-JobsCommand $sdk @('run','-d',$device)
                 } finally { Pop-Location }

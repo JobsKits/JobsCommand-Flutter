@@ -910,8 +910,12 @@ jobs_harmony_wait_device() {
     if jobs_harmony_query "$query" "$remaining" "${FLUTTER_CMD[@]}" devices --machine; then
       rows="$(jobs_harmony_device_rows "$query")" || { hs_error "Flutter 设备列表无法解析：$query"; return 1; }
       if [[ -n "$rows" ]]; then
-        choices=("${(@f)rows}")
+        choices=("${(@f)rows}" $'__refresh__\t刷新设备')
         selected="$(hs_choose '选择要运行的鸿蒙模拟器设备' "${choices[@]}")" || return $?
+        if [[ "${selected%%$'\t'*}" == __refresh__ ]]; then
+          start=$SECONDS
+          continue
+        fi
         JOBS_HARMONY_DEVICE="${selected%%$'\t'*}"
         return 0
       fi

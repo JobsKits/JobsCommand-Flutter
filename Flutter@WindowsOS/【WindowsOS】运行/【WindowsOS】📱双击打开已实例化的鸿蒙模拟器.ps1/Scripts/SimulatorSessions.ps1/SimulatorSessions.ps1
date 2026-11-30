@@ -270,16 +270,22 @@ function Start-JobsHarmonySimulator {
     param([switch]$Create, [switch]$ExistingOnly)
     $module = Import-JobsFeature 'Harmony'
     $check = & $module { param($install) Get-JobsHarmonyCheck -InstallMissing:$install } ([bool](-not $ExistingOnly))
-    $names = @($check.Instances | ForEach-Object { [string]$_.name })
-    $selected = ''
-    if (-not $Create -and $names.Count -gt 0) {
-        $choices = @($names)
-        if (-not $ExistingOnly) { $choices += '➕ 初始化新的鸿蒙模拟器' }
+    $instances = $check.Instances
+    while ($true) {
+        $names = @($instances | ForEach-Object { [string]$_.name })
+        if ($Create) { break }
+        $choices = $names + @('刷新设备')
+        if (-not $ExistingOnly) { $choices += '新建模拟器…' }
+        if ($names.Count -eq 0) { Write-JobsMessage '暂无已实例化的鸿蒙模拟器，可在本页刷新。' }
         $selected = Select-JobsSimulatorItem '选择鸿蒙模拟器' $choices
-        if ($selected -ceq '➕ 初始化新的鸿蒙模拟器') { $Create = $true }
-    } elseif ($names.Count -eq 0 -and $ExistingOnly) {
-        throw '尚无已实例化的鸿蒙模拟器；先运行“📱双击初始化鸿蒙模拟器”。'
-    } else { $Create = $true }
+        if ($null -eq $selected) { throw '已取消选择鸿蒙模拟器。' }
+        if ($selected -ceq '刷新设备') {
+            $instances = @(& $module { param($emulator) Get-JobsHarmonyInstances $emulator } $check.Emulator)
+            continue
+        }
+        $Create = $selected -ceq '新建模拟器…'
+        break
+    }
     if ($Create) {
         & $module { Invoke-JobsHarmonySimulatorAction -Target ([Environment]::GetFolderPath('DesktopDirectory')) -NoStart }
         $latest = @(& $module { param($emulator) Get-JobsHarmonyInstances $emulator } $check.Emulator)
@@ -355,9 +361,21 @@ function Invoke-JobsHarmonySimulatorRun {
             Write-JobsMessage '等待鸿蒙模拟器出现在 Flutter 列表中…'
             Start-Sleep -Seconds 2
         }
-        if ($devices.Count -eq 0) { throw ('等待 '+$timeout+' 秒仍无受支持的鸿蒙模拟器；保留实例，请检查 hdc / Flutter doctor 后重试。') }
-        $device = Select-JobsSimulatorItem '选择要运行的鸿蒙模拟器设备' @($devices | ForEach-Object { $_.id })
-        if ($device -cnotin @($devices | ForEach-Object { $_.id })) { throw '选择器返回了无效设备，未运行工程。' }
+        while ($true) {
+            if ($devices.Count -eq 0) { Write-JobsMessage '暂无受支持的鸿蒙模拟器，设备就绪后可在本页刷新。' }
+            $ids = @($devices | ForEach-Object { $_.id })
+            $labels = @($ids | ForEach-Object { if ($_ -ceq '刷新设备') { '刷新设备 （设备 ID）' } else { $_ } })
+            $selected = Select-JobsSimulatorItem '选择要运行的鸿蒙模拟器设备' ($labels + @('刷新设备'))
+            if ($selected -cne '刷新设备') {
+                $index = [array]::IndexOf($labels, $selected)
+                if ($index -lt 0) { throw '未选择有效的鸿蒙模拟器，未运行工程。' }
+                $device = $ids[$index]
+                break
+            }
+            $result = Invoke-JobsSimulatorFlutterQuery $flutter $Project @('devices','--machine')
+            $devices = @()
+            if ($result.ExitCode -eq 0) { $devices = @(Get-JobsHarmonyEmulatorDevices $result.StdOut) }
+        }
         Push-Location -LiteralPath $Project
         try { Invoke-JobsCommand $flutter @('pub','get'); Invoke-JobsCommand $flutter @('run','-d',$device) } finally { Pop-Location }
     } finally {
