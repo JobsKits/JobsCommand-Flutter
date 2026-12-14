@@ -1626,7 +1626,7 @@ run_original_logic() {
           --bind="start:pos(${CLEANUP_MENU_POSITION[$menu_key]:-1})"
           --prompt="$prompt")
       if [[ "$has_parent" == 1 ]]; then
-          selector_options+=(--expect=left --header='← 返回系统菜单｜回车选择｜Esc 取消流程')
+          selector_options+=(--expect=left,shift-left,alt-left,ctrl-left,alt-shift-left,ctrl-shift-left,ctrl-alt-left,ctrl-alt-shift-left --header='← 返回系统菜单｜回车选择｜Esc 取消流程')
       else
           selector_options+=(--header='回车选择｜Esc 取消流程')
       fi
@@ -1640,7 +1640,14 @@ run_original_logic() {
       CLEANUP_MENU_QUERY[$menu_key]="${selection_output%%$'\n'*}"
       selected_row="${selection_output#*$'\n'}"
       if [[ "$has_parent" == 1 ]]; then
-          [[ "${selected_row%%$'\n'*}" != left ]] || return 10
+          if [[ "${selected_row%%$'\n'*}" == (left|shift-left|alt-left|ctrl-left|alt-shift-left|ctrl-shift-left|ctrl-alt-left|ctrl-alt-shift-left) ]]; then
+            local queued_key=''
+            # 退页后必须重新按键，避免将离开页排队的回车交给上一页。
+            if [[ -t 0 || -t 2 ]]; then
+              while IFS= read -sk 1 -t 0.15 queued_key 2>/dev/null; do :; done
+            fi
+            return 10
+          fi
           selected_row="${selected_row#*$'\n'}"
       fi
       (( selector_result == 0 )) || return 11

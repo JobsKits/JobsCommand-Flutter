@@ -18,6 +18,8 @@
 
 ## 二、验证范围 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+使用隔离夹具验证 Android 与鸿蒙模拟器的默认名、自定义名、重名重试、取消和提交后直接创建启动。另核对 Android 运行入口新建后刷新设备、鸿蒙命名返回系统页和已有设备启动，无需真实 SDK 或设备。
+
 本轮完成语法和迁移路径检查；具体回归及平台实机结果见[统一审查报告](../../../../项目相关报告/脚本统一审查.md)。未执行的分支不记为通过。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

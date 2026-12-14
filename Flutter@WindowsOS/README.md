@@ -29,7 +29,7 @@ CMD 入口先关闭继承的延迟展开，保留路径和参数中的 `!`；企
 
 命令行提供 -Plan（仅展示功能）和 -Check（只核对入口资源与可选路径），均不调用 SDK、不联网、不安装、不清理。-Check 不表示 Android 工具链或真实设备已通过诊断。
 
-新增运行入口见 [运行目录](./运行/README.md)：Android 初始化、鸿蒙初始化、已有鸿蒙实例打开、Flutter 鸿蒙模拟器运行。四个新包各携带本地 Scripts，可单独复制。
+新增运行入口见 [运行目录](./【WindowsOS】运行/README.md)：Android 初始化、鸿蒙初始化、已有鸿蒙实例打开、Flutter 鸿蒙模拟器运行。四个新包各携带本地 Scripts，可单独复制。新建 Android / 鸿蒙模拟器时，选定机型和系统后可输入模拟器名称，直接回车采用提示中的默认名。提交有效名称即创建并启动，重名或格式不符只重问名称。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、参数与平台行为</span><!-- jobs-toc:heading-end -->
 

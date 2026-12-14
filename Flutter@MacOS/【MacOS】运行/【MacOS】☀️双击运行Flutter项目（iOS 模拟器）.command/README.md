@@ -16,7 +16,8 @@
 - 输入可选 flavor。
 - 通过 [**fzf**](https://formulae.brew.sh/formula/fzf) 选择 debug、release、profile。
 - 可选 pub get。
-- 选择或创建模拟器。
+- 从系统清单选择已有的 iOS 模拟器。中文名称、括号及名称中的 UUID 均可显示，运行目标按设备 UDID 匹配。
+- 新建设备时选好机型、系统后，可输入名称或直接回车用默认名。创建并启动成功后自动运行到本次新设备，若回执与清单不符则停止。
 - 执行 run，失败时尝试 pod install。
 
 ## 二、输入、选项与产物 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

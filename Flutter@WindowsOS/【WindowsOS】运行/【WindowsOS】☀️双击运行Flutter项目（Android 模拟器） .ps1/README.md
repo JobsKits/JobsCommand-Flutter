@@ -39,7 +39,7 @@
 
 ## 四、能力边界与恢复 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-不会新建 AVD；要新建用启动入口 -Mode Create。没有 release/flavor/[**Dart**](https://dart.dev) 单文件参数，使用 Flutter 默认运行模式。
+AVD 列表末项可选择「新建模拟器…」。选定机型和系统后可输入模拟器名称，直接回车采用提示中的默认名。提交有效名称即创建并启动，重名或格式不符只重问名称。没有 release/flavor/[**Dart**](https://dart.dev) 单文件参数，使用 Flutter 默认运行模式。
 
 配置写入的相邻备份命名为 `.jobs-backup-时间戳-标识`；日志在系统临时目录，名称以 `JobsFlutter-androidrun-` 开头。功能核心可能另有日志，以实际回显为准。函数返回非零状态或命令失败时停止；已有工程 FVM 声明但缺少对应 SDK 时停止，不悄悄切换全局版本。
 

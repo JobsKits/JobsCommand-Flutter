@@ -87,6 +87,8 @@
 | [**MacOS**](https://www.apple.com/macos/) | [Flutter@MacOS/README.md](./Flutter@MacOS/README.md)，62 个 .command（同名包内主入口，2026-10-29） | 脚本、资源和功能说明同目录；iOS / Xcode / CocoaPods 仅位于此端。 |
 | [**Windows**](https://www.microsoft.com/windows) | [Flutter@WindowsOS/README.md](./Flutter@WindowsOS/README.md)，46 个 .ps1 和同名 .cmd | 原生 PowerShell 5.1+ 实现 Flutter / Android / 鸿蒙双包打包 / 配置与工具；双击 .cmd，命令行可用 -Plan / -Check。 |
 
+新建模拟器时，选完机型和系统，输入名称或直接回车使用默认名。名称有效即创建并启动。详见[模拟器命名资产盘点](./项目相关报告/模拟器命名资产盘点.md)。
+
 完整的逐入口对照与 16 个排除项见 [WindowsOS 功能映射](./Flutter@WindowsOS/功能映射.json)。Windows 不提供 iOS 模拟器、iOS 打包、CocoaPods、Homebrew 或 Gatekeeper 入口。混合流程保留 Android、Web、Windows 缓存与鸿蒙工具链能力，项目缺少平台或 SDK 时明确停止。
 
 MacOS 文件名使用可在 Windows 检出的全角字符；运行时请使用目录中实际名称。分发 Windows 工具时保留完整 WindowsOS 目录及随包模块。

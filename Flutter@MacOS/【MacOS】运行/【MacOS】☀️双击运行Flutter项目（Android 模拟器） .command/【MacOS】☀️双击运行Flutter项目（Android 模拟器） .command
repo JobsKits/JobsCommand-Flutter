@@ -523,7 +523,7 @@ jobs_terminal_style_bootstrap "$0" "$@"
 # 脚本自述：
 # - 脚本名称：【MacOS】☀️双击运行Flutter项目（Android 模拟器） .command
 # - 核心用途：执行“☀️双击运行Flutter项目（Android 模拟器）”对应的移动端项目自动化任务。
-# - 影响范围：可能修改项目依赖、生成文件、构建产物或开发工具配置。
+# - 影响范围：可启动已有模拟器或选择新建，可能补齐 fzf、修改项目依赖、生成文件、构建产物或开发工具配置。
 # - 运行提示：运行后会先打印内置自述；终端模式按回车确认后继续，按 Ctrl+C 可取消。
 # =====================================================================
 # Jobs 标准化脚本外壳
@@ -1616,7 +1616,7 @@ show_script_intro_and_wait() {
   print -r -- '============================== 脚本内置自述 ==============================' | jobs_intro_style title
   print -r -- '脚本名称：【MacOS】☀️双击运行Flutter项目（Android 模拟器） .command' | jobs_intro_style title
   print -r -- '核心用途：执行“☀️双击运行Flutter项目（Android 模拟器）”对应的移动端项目自动化任务。' | jobs_intro_style body
-  print -r -- '影响范围：可能修改项目依赖、生成文件、构建产物或开发工具配置。' | jobs_intro_style body
+  print -r -- '影响范围：可启动已有模拟器或选择新建，可能补齐 fzf、修改项目依赖、生成文件、构建产物或开发工具配置。' | jobs_intro_style body
   print -r -- '取消方式：确认前按 Ctrl+C 终止，不会继续执行后续业务。' | jobs_intro_style body
   print -r -- '============================================================================' | jobs_intro_style title
   echo "" | jobs_intro_style body
@@ -1678,7 +1678,7 @@ run_original_logic() {
     success_echo " ✅ 拖入 Dart 文件或 Flutter 项目目录（含 lib/main.dart）" | jobs_intro_style body
     success_echo " ✅ 自动判断是否使用 FVM" | jobs_intro_style body
     success_echo " ✅ 自动检测和安装 Android SDK 工具" | jobs_intro_style body
-    success_echo " ✅ 自动创建和启动 AVD（支持 fzf 多选 + arm64 优化）" | jobs_intro_style body
+    success_echo " ✅ 选择已有模拟器或新建 AVD。选好型号与映像后输入名称或回车用默认名，提交即创建并启动" | jobs_intro_style body
     success_echo " ✅ 支持构建模式（debug/release/profile）与 --flavor" | jobs_intro_style body
     success_echo " ✅ 自动修复 adb / sdkmanager / namespace 等问题" | jobs_intro_style body
     echo "" | jobs_intro_style body
@@ -1696,56 +1696,101 @@ run_original_logic() {
       return 0   # 执行
     fi
   }
-  # ✅ 启动 Android 模拟器
-  # 检查模拟器是否存在；
-  # 启动一个可用的；
-  # 设置并返回 $device_id
+  # 只列 Flutter 可连接的 Android 模拟器，避免把真机或其它平台交给 flutter run。
+  android_running_serials() {
+    local devices=""
+    devices="$(jobs_flutter_sdk_command "${flutter_cmd[@]}" devices)" || return $?
+    print -r -- "$devices" | /usr/bin/awk -F '•' '
+      $2 ~ /^[[:space:]]*emulator-[0-9]+[[:space:]]*$/ && $3 ~ /^[[:space:]]*android/ {
+        gsub(/[[:space:]]/, "", $2)
+        print $2
+      }'
+  }
+  # 只接受本次菜单提供的操作。外部 fzf 配置不得自动确认新建。
+  android_pick_target() {
+    local -a choices=("$@")
+    local selected="" selector="" probe="__JOBS_ANDROID_MENU__"
+    local -a menu_flags=(--no-multi --sync --layout=reverse --height=60%
+      --prompt='选择 Android 模拟器 > ' --bind='up:up,down:down,tab:down,shift-tab:up,left:abort'
+      --header='↑/↓ 或 Tab 选择，回车确认，← / Esc / Ctrl+C 取消')
+    [[ -t 0 ]] || { error_echo '请在交互终端运行。'; return 1; }
+    local -x FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE='' FZF_DEFAULT_COMMAND=''
+    jobs_required_command fzf fzf formula --version || return $?
+    selector="$JOBS_REQUIRED_COMMAND"
+    if ! selected="$(print -r -- "$probe" | jobs_fzf_bounded_probe "$selector" "${menu_flags[@]}" --filter="$probe")" || [[ "$selected" != "$probe" ]]; then
+      error_echo 'fzf 未通过模拟器菜单选项检查。'
+      return 1
+    fi
+    selected="$(print -rl -- "${choices[@]}" | "$selector" "${menu_flags[@]}")" || return $?
+    [[ -n "$selected" ]] && (( ${choices[(Ie)$selected]} )) || { error_echo '选择结果无效。'; return 1; }
+    REPLY="$selected"
+  }
+  # 创建由同级初始化入口负责。启动后重新列出目标，让用户明确选择这次运行的模拟器。
   get_or_start_android_emulator() {
-    # ✅ 全局声明变量 device_id
-    typeset -g device_id
-    local devices_output=''
-
-    devices_output="$(jobs_flutter_sdk_command "${flutter_cmd[@]}" devices)" || return $?
-    device_id=$(printf '%s\n' "$devices_output" | grep -iE 'emulator|android' | awk -F '•' '{print $2}' | head -n1 | xargs)
-
-    if [[ -n "$device_id" ]]; then
-      success_echo "📱 已找到 Android 模拟器设备：$device_id"
-      return 0
-    fi
-
-    warn_echo "⚠️ 未找到 Android 模拟器，尝试自动启动..."
-
-    if ! command -v emulator &>/dev/null; then
-      error_echo "❌ 未找到 emulator 命令，请检查 ANDROID_HOME 设置"
-      return 1
-    fi
-
-    local avd_name
-    avd_name=$(avdmanager list avd | grep "Name:" | head -n1 | awk -F': ' '{print $2}' | xargs)
-
-    if [[ -z "$avd_name" ]]; then
-      error_echo "❌ 没有可用的 AVD，请先创建模拟器"
-      echo "你可以运行：avdmanager create avd -n your_avd_name -k \"system-images;android-30;google_apis;x86_64\""
-      return 1
-    fi
-
-    note_echo "🚀 启动模拟器：$avd_name"
-    nohup emulator -avd "$avd_name" >/dev/null 2>&1 &
-
-    local timeout=60
-    while [[ $timeout -gt 0 ]]; do
-      devices_output="$(jobs_flutter_sdk_command "${flutter_cmd[@]}" devices)" || return $?
-      device_id=$(printf '%s\n' "$devices_output" | grep -iE 'emulator|android' | awk -F '•' '{print $2}' | head -n1 | xargs)
-      if [[ -n "$device_id" ]]; then
-        success_echo "✅ 模拟器启动成功：$device_id"
-        return 0
+    typeset -g device_id=""
+    local creator="${SCRIPT_PATH:A:h:h}/【MacOS】📱双击初始化Android模拟器.command/【MacOS】📱双击初始化Android模拟器.command"
+    local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+    local emulator_bin="${commands[emulator]:-$sdk/emulator/emulator}" adb_bin="${commands[adb]:-$sdk/platform-tools/adb}"
+    local serials="" serial="" avds="" name="" requested="" selected="" deadline=0
+    local -a choices running_names
+    while true; do
+      choices=()
+      running_names=()
+      serials="$(android_running_serials)" || return $?
+      for serial in "${(@f)serials}"; do
+        [[ -n "$serial" ]] || continue
+        name=""
+        if [[ -x "$adb_bin" ]]; then
+          name="$("$adb_bin" -s "$serial" emu avd name 2>/dev/null)" || name=""
+          name="${name%%[$'\r\n']*}"
+          [[ "$name" =~ '^[A-Za-z0-9][A-Za-z0-9_.-]*$' ]] || name=""
+        fi
+        if [[ -n "$name" ]]; then
+          running_names+=("$name")
+          if [[ "$name" == "$requested" ]]; then
+            device_id="$serial"
+            success_echo "模拟器已就绪：$name ($device_id)"
+            return 0
+          fi
+        fi
+        choices+=("运行 $serial${name:+ · $name}")
+      done
+      if [[ -n "$requested" ]]; then
+        (( SECONDS < deadline )) || { error_echo "等待 $requested 就绪超时，未切换到其它设备。"; return 1; }
+        /bin/sleep 2 || return $?
+        continue
       fi
-      sleep 2
-      ((timeout-=2))
+      if [[ -x "$emulator_bin" && -x "$adb_bin" ]]; then
+        avds="$("$emulator_bin" -list-avds)" || avds=""
+        for name in "${(@f)avds}"; do
+          [[ "$name" =~ '^[A-Za-z0-9][A-Za-z0-9_.-]*$' ]] || continue
+          (( ${running_names[(Ie)$name]} )) || choices+=("启动 $name")
+        done
+      fi
+      android_pick_target "${choices[@]}" '刷新设备' '新建 Android 模拟器' || return $?
+      selected="$REPLY"
+      case "$selected" in
+        '刷新设备') continue ;;
+        '新建 Android 模拟器')
+          [[ -f "$creator" && ! -L "$creator" && ! -L "${creator:h}" ]] || { error_echo "找不到有效的初始化脚本：$creator"; return 1; }
+          /bin/zsh "$creator" --create || return $?
+          note_echo '已返回设备列表。模拟器开机后可刷新设备。'
+          ;;
+        '启动 '*)
+          requested="${selected#启动 }"
+          note_echo "正在启动模拟器：$requested"
+          /usr/bin/nohup "$emulator_bin" -avd "$requested" </dev/null >> "$LOG_FILE" 2>&1 &!
+          deadline=$(( SECONDS + 60 ))
+          ;;
+        '运行 '*)
+          device_id="${selected#运行 }"
+          device_id="${device_id%% *}"
+          success_echo "已选择 Android 模拟器：$device_id"
+          return 0
+          ;;
+        *) return 1 ;;
+      esac
     done
-
-    error_echo "❌ 模拟器启动超时（60秒）"
-    return 1
   }
   # ✅ 日志输出（日志文件名 == 脚本文件名）
   init_logging() {

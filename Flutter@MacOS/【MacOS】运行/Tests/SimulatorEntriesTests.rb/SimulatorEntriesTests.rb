@@ -355,7 +355,7 @@ class SimulatorEntriesTests < Minitest::Test
       source "$1"
       HS_NAMES=()
       jobs_fzf_pick() {
-        if [[ "$2" == confirm-root ]]; then return 0; fi
+        if [[ "$2" == confirm-root ]]; then return 99; fi
         [[ "$3" == '刷新设备' && "$4" == '➕ 初始化新的鸿蒙模拟器' ]] || return 99
         JOBS_FZF_SELECTED="$4"
       }
@@ -370,6 +370,172 @@ class SimulatorEntriesTests < Minitest::Test
     ZSH
     assert status.success?,output
     assert_equal "PREPARE\nCREATE\nSTART:NewPhone\n",output
+  end
+  # 裁掉独立脚本的 main 调用，隔离主目录和 SDK，仅读取业务函数。
+  def simulator_fixture(entry, body, input = '')
+    source = File.read(entry)
+    if entry.end_with?('.command')
+      raise "缺少入口 #{entry}" unless source.sub!(/\nmain "\$@"\s*\z/, "\n")
+    end
+    File.write(@library, source)
+    env = {'NO_COLOR'=>'1', 'HOME'=>@temporary, 'ANDROID_AVD_HOME'=>@temporary, 'TMPDIR'=>@temporary}
+    Open3.capture3(env, '/bin/zsh', '-f', '-c', 'source "$1" || exit $?; ' + body, 'test', @library, stdin_data: input)
+  end
+
+  def test_android_submit_name_creates_once_without_more_choices
+    body = <<~'ZSH'
+      android_prepare_context
+      ANDROID_SIM_SDKMANAGER=fixture
+      ANDROID_SIM_AVDMANAGER=fake_create
+      ANDROID_SIM_ABI=arm64-v8a
+      ANDROID_SIM_AVDS=$'Used\npixel_8_API_36_arm64_v8a'
+      android_device_rows() { print -r -- $'Pixel 8\tpixel_8'; }
+      android_choose() { ANDROID_SIM_SELECTED="$2"; }
+      android_select_image() { ANDROID_SIM_IMAGE='system-images;android-36;google_apis;arm64-v8a'; }
+      jobs_fzf_pick() { return 99; }
+      fake_create() { [[ "$1 $2 $3" == "create avd -n" ]] || return 98; print -r -- "CREATE:$4"; }
+      jobs_prompt_tee() { /bin/cat; }
+      android_timed() { print -r -- "$ANDROID_SIM_NEW_AVD"; }
+      android_launch() { print -r -- "START:$1"; }
+      android_create
+    ZSH
+    %w[📱双击初始化 🚀双击启动].each do |action|
+      name = "【MacOS】#{action}Android模拟器.command"
+      entry = File.join(ROOT, name, name)
+      {"\n"=>"pixel_8_API_36_arm64_v8a_2", "../bad\nused\nTest-8.0\n"=>"Test-8.0", "q\n"=>"q"}.each do |input, expected|
+        out, err, status = simulator_fixture(entry, body, input)
+        assert status.success?, out + err
+        assert_equal ["CREATE:#{expected}", "START:#{expected}"], out.lines.map(&:chomp).grep(/^(CREATE|START):/)
+      end
+      out, err, status = simulator_fixture(entry, body)
+      assert_equal 130, status.exitstatus, out + err
+      refute_match(/^(CREATE|START):/, out)
+    end
+  end
+
+  def test_android_existing_avd_skips_name_and_new_avd_returns_to_image
+    package = '【MacOS】🚀双击启动Android模拟器.command'
+    entry = File.join(ROOT, package, package)
+    body = <<~'ZSH'
+      android_prepare_context
+      ANDROID_SIM_AVDS=Existing
+      android_choose() { ANDROID_SIM_SELECTED="${2%%$'\n'*}"; }
+      android_launch() { print -r -- "START:$1"; }
+      jobs_simulator_read_name() { print NAME; return 20; }
+      android_menu || exit $?
+      ANDROID_SIM_SDKMANAGER=fixture
+      android_device_rows() { print -r -- $'Pixel 8\tpixel_8'; }
+      android_select_image() {
+        print IMAGE
+        (( ${ANDROID_IMAGE_MENU_SHOWN:-0} )) && return 130
+        ANDROID_IMAGE_MENU_SHOWN=1
+        ANDROID_SIM_IMAGE='system-images;android-36;google_apis;arm64-v8a'
+      }
+      android_create
+    ZSH
+    out, err, status = simulator_fixture(entry, body)
+    assert_equal 130, status.exitstatus, out + err
+    assert_equal %w[START:Existing IMAGE NAME IMAGE], out.lines.map(&:chomp).grep(/^(START:|NAME|IMAGE)/)
+  end
+
+  def test_android_flutter_creation_refreshes_without_picking_a_physical_device
+    entry = Dir.glob(File.join(ROOT, '*运行*Android*', '*.command')).first
+    functions = File.read(entry)[/^  android_running_serials\(\).*?^  get_or_start_android_emulator\(\).*?^  \}\n/m]
+    refute_nil functions
+    package = '【MacOS】📱双击初始化Android模拟器.command'
+    FileUtils.mkdir_p(File.join(@temporary, package))
+    File.write(File.join(@temporary, package, package), "print -r -- CREATE:\"$1\"\n: > \"$HOME/created\"\n")
+    body = <<~'ZSH'
+      PATH=/usr/bin:/bin
+      ANDROID_HOME="$HOME/android"
+      SCRIPT_PATH="$HOME/run/entry.command"
+      flutter_cmd=(flutter)
+      success_echo() { :; }
+      note_echo() { :; }
+      error_echo() { print -u2 -r -- "$*"; }
+      jobs_flutter_sdk_command() {
+        print 'Phone • abc123 • android-arm64 • Android'
+        if [[ -e "$HOME/created" ]]; then
+          print 'Pixel • emulator-5554 • android-arm64 • Android'
+        fi
+      }
+      android_pick_target() {
+        print -rl -- "$@"
+        if [[ -e "$HOME/created" ]]; then
+          [[ "$1" == '运行 emulator-5554' ]] || return 99
+          REPLY="$1"
+        else
+          [[ "$2" == '新建 Android 模拟器' ]] || return 99
+          REPLY="$2"
+        fi
+      }
+      get_or_start_android_emulator || exit $?
+      print -r -- "DEVICE:$device_id"
+    ZSH
+    output, status = Open3.capture2e({'HOME'=>@temporary}, '/bin/zsh', '-f', '-c', functions + body)
+    assert status.success?, output
+    assert_equal 1, output.scan('CREATE:--create').size
+    assert_includes output, 'DEVICE:emulator-5554'
+    refute_includes output, 'abc123'
+  end
+
+  def test_harmony_submit_name_creates_once_without_more_choices
+    package = '【MacOS】📱双击初始化鸿蒙模拟器.command'
+    entries = [File.join(ROOT, package, package)]
+    [OPEN, RUN].each { |folder| entries << File.join(folder, '【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh') }
+    body = <<~'ZSH'
+      HS_PREFERRED_ROW=$'Phone\t6.0\t6.0.1'
+      HS_ROWS=("$HS_PREFERRED_ROW")
+      HS_NAMES=('Used')
+      HS_START=1
+      jobs_fzf_pick() { return 99; }
+      hs_review_licenses() { print LICENSE; }
+      hs_query_output() { print '[]'; }
+      hs_json() { [[ "$1" == names || "$1" == verify ]]; }
+      hs_bind_created_sdk() { return 0; }
+      hs_run_command() { print -r -- "$1:$2"; }
+      hs_select_image || exit $?
+      hs_create_and_verify
+    ZSH
+    entries.each do |entry|
+      {"\n"=>/\AJobsHarmony_Phone_\d{8}_\d{6}\z/, "bad-name\nused\nMy Phone+2\n"=>/\AMy Phone\+2\z/}.each do |input, expected|
+        out, err, status = simulator_fixture(entry, body, input)
+        assert status.success?, out + err
+        selected = out[/^-create:(.+)$/, 1]
+        assert_match expected, selected
+        assert_equal ["-create:#{selected}", 'LICENSE', "-start:#{selected}"], out.lines.map(&:chomp).grep(/^(-create:|LICENSE|-start:)/)
+      end
+      out, err, status = simulator_fixture(entry, body)
+      assert_equal 130, status.exitstatus, out + err
+      refute_match(/^-create:/, out)
+      out, err, status = simulator_fixture(entry, "hs_parse --name Named || exit $?\n" + body)
+      assert status.success?, out + err
+      assert_includes out, '-create:Named'
+    end
+  end
+
+  def test_harmony_name_back_returns_to_system_before_type
+    body = <<~'ZSH'
+      HS_ROWS=($'Phone\t6.0\t6.0.1' $'Phone\t5.0\t5.0.1' $'Tablet\t6.0\t6.0.1')
+      jobs_fzf_pick() {
+        if [[ "$1" == '设备类型' ]]; then
+          print TYPE
+          JOBS_FZF_SELECTED="$3"
+        else
+          print VERSION
+          JOBS_FZF_SELECTED="$3"
+        fi
+      }
+      first=1
+      jobs_simulator_read_name() {
+        if (( first )); then first=0; return 20; fi
+        REPLY=Phone
+      }
+      hs_select_image
+    ZSH
+    out, err, status = simulator_fixture(File.join(RUN, '【MacOS】HarmonySimulator.zsh/【MacOS】HarmonySimulator.zsh'), body)
+    assert status.success?, out + err
+    assert_equal %w[TYPE VERSION VERSION], out.lines.map(&:chomp).grep(/^(TYPE|VERSION)$/)
   end
   def test_query_timeout_stops_child_before_late_write
     script=File.join(@temporary,'query.sh');marker=File.join(@temporary,'late')

@@ -1695,14 +1695,26 @@ run_original_logic() {
     info_echo "🔍 选择 Flutter 版本；← 返回安装方式，Esc / Ctrl+C 取消。"
     versions="$(jobs_flutter_sdk_command fvm releases | awk '/^stable|beta|dev|master/ {print $1}')" || return $?
     available_versions=("${(@f)versions}")
-    output="$(printf '%s\n' stable "${(@f)versions}" | awk 'NF && !seen[$0]++' | env -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE fzf --expect=left --prompt='选择 Flutter 版本 > ' --height=60% --reverse --header='← 返回安装方式；回车确认；Esc / Ctrl+C 取消')" || result=$?
-    if (( result == 0 || result == 1 )) && [[ "${output%%$'\n'*}" == left ]]; then
+    output="$(printf '%s\n' stable "${(@f)versions}" | awk 'NF && !seen[$0]++' | env -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE fzf --expect=left,shift-left,alt-left,ctrl-left,alt-shift-left,ctrl-shift-left,ctrl-alt-left,ctrl-alt-shift-left --prompt='选择 Flutter 版本 > ' --height=60% --reverse --header='← 返回安装方式；回车确认；Esc / Ctrl+C 取消')" || result=$?
+    if (( result == 0 || result == 1 )) && [[ "${output%%$'\n'*}" == (left|shift-left|alt-left|ctrl-left|alt-shift-left|ctrl-shift-left|ctrl-alt-left|ctrl-alt-shift-left) ]]; then
+      local queued_key=''
+      # 退页后必须重新按键，避免将离开页排队的回车交给上一页。
+      if [[ -t 0 || -t 2 ]]; then
+        while IFS= read -sk 1 -t 0.15 queued_key 2>/dev/null; do :; done
+      fi
       return 10
     fi
     (( result == 130 || result == 1 )) && return 130
     (( result == 0 )) || { error_echo "版本选择器失败（退出码 ${result}）。"; return "$result"; }
     key="${output%%$'\n'*}"
-    [[ "$key" == left ]] && return 10
+    if [[ "$key" == (left|shift-left|alt-left|ctrl-left|alt-shift-left|ctrl-shift-left|ctrl-alt-left|ctrl-alt-shift-left) ]]; then
+      local queued_key=''
+      # 退页后必须重新按键，避免将离开页排队的回车交给上一页。
+      if [[ -t 0 || -t 2 ]]; then
+        while IFS= read -sk 1 -t 0.15 queued_key 2>/dev/null; do :; done
+      fi
+      return 10
+    fi
     [[ -z "$key" ]] || return 1
     [[ "$output" == *$'\n'* ]] || return 1
     version="${output#*$'\n'}"

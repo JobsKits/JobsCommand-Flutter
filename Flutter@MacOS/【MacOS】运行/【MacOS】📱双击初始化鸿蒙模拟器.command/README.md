@@ -8,7 +8,9 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-准备官方 DevEco Emulator 与 Release 系统镜像，选择镜像后创建唯一鸿蒙实例，校验名称、设备类型与版本，再启动。缺工具采用固定 SDL 镜像快照并校验摘要，系统镜像由官方工具下载；许可须本人阅读确认。
+准备官方 DevEco Emulator 与 Release 系统镜像。选好机型与系统后，可输入名称并回车，也可直接回车使用默认名 `JobsHarmony_机型_日期_时间`。提交后直接创建，校验成功后启动，无须再次确认创建。自定义名称重复或无效时会重新询问。名称以英文字母开头，可用英文字母、数字、空格、下划线或加号，最多 64 个字符，末尾不能留空格。命名时按 ← 返回上一选择页，按 Ctrl+C 取消。
+
+缺工具采用固定 SDL 镜像快照并校验摘要，系统镜像由官方工具下载；许可须本人阅读确认。
 
 ## 一、使用与支持范围 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -16,7 +18,7 @@
 
 Android 支持 Apple Silicon / Intel macOS，按本机架构选择镜像；鸿蒙本地模拟器只支持 Apple Silicon 原生 macOS，不支持 Intel / Rosetta。
 
-`--help` 查看参数；`--check` 只读查询。
+`--help` 查看参数；`--check` 只读查询。指定 `--name 名称` 可跳过命名输入，`--no-start` 只创建并校验。
 
 ## 二、确认、副作用与日志 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

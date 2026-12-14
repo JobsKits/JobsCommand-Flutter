@@ -26,7 +26,9 @@ Action.psm1 和辅助源码保留 Jobs 作者声明。Common.psm1 的日志根�
 
 `build-harmony` 由 `FlutterTools.psm1` 转交 Packager 的 `Invoke-JobsPackagerHarmonyBuild -Type all`，固定一次同时生成 HAP + APP，默认 release。SDK 显式参数优先，其次项目 FVM 与 PATH；缺失绑定停止。两类能力在 `pub get` 前核验，构建失败或任一非空产物缺失均停止，既有签名与全局 SDK 保持不变。
 
-`SimulatorSessions.ps1` 提供独立鸿蒙初始化 / 已有实例打开 / Flutter 鸿蒙模拟器运行所需流程：创建回读、许可确认、后台启动、有界设备查询与仅模拟器筛选。四个新增运行包按真实依赖携带本地快照；Android 只带 Android 核心，鸿蒙只带 Harmony / Packager，不含无关 doctor 或代码生成业务。
+`SimulatorSessions.ps1` 提供独立鸿蒙初始化 / 已有实例打开 / Flutter 鸿蒙模拟器运行所需流程：可选命名、创建回读、许可确认、后台启动、有界设备查询与仅模拟器筛选。四个新增运行包按真实依赖携带本地快照；Android 只带 Android 核心，鸿蒙只带 Harmony / Packager，不含无关 doctor 或代码生成业务。
+
+Android 和鸿蒙的创建入口均支持自定义名称。选定机型和系统后可输入模拟器名称，直接回车采用提示中的默认名。提交有效名称即创建并启动，重名或格式不符只重问名称。已有实例直接启动，原有工具授权和官方许可保留。
 
 ## <span id="jobs-toc-heading-3" data-jobs-toc="v2">三、验证</span><!-- jobs-toc:heading-end -->
 

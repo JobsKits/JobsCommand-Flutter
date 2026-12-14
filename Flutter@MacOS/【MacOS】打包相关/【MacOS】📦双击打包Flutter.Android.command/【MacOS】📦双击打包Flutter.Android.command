@@ -1752,16 +1752,28 @@ run_original_logic() {
     local -a picker_args choices
     choices=("$@")
     picker_args=(--height=50% --reverse --border --prompt="${title} > " --header='回车确认；Esc / Ctrl+C 取消')
-    (( allow_back )) && picker_args+=(--expect=left --header='← 返回上一层；回车确认；Esc / Ctrl+C 取消')
+    (( allow_back )) && picker_args+=(--expect=left,shift-left,alt-left,ctrl-left,alt-shift-left,ctrl-shift-left,ctrl-alt-left,ctrl-alt-shift-left --header='← 返回上一层；回车确认；Esc / Ctrl+C 取消')
     output="$(printf '%s\n' "$@" | env -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE fzf "${picker_args[@]}")" || result=$?
-    if (( allow_back && (result == 0 || result == 1) )) && [[ "${output%%$'\n'*}" == left ]]; then
+    if (( allow_back && (result == 0 || result == 1) )) && [[ "${output%%$'\n'*}" == (left|shift-left|alt-left|ctrl-left|alt-shift-left|ctrl-shift-left|ctrl-alt-left|ctrl-alt-shift-left) ]]; then
+      local queued_key=''
+      # 退页后必须重新按键，避免将离开页排队的回车交给上一页。
+      if [[ -t 0 || -t 2 ]]; then
+        while IFS= read -sk 1 -t 0.15 queued_key 2>/dev/null; do :; done
+      fi
       return 10
     fi
     (( result == 130 || result == 1 )) && return 130
     (( result == 0 )) || { error_echo "选择器失败（退出码 ${result}）。"; return "$result"; }
     if (( allow_back )); then
       key="${output%%$'\n'*}"
-      [[ "$key" == left ]] && return 10
+      if [[ "$key" == (left|shift-left|alt-left|ctrl-left|alt-shift-left|ctrl-shift-left|ctrl-alt-left|ctrl-alt-shift-left) ]]; then
+        local queued_key=''
+        # 退页后必须重新按键，避免将离开页排队的回车交给上一页。
+        if [[ -t 0 || -t 2 ]]; then
+          while IFS= read -sk 1 -t 0.15 queued_key 2>/dev/null; do :; done
+        fi
+        return 10
+      fi
       [[ -z "$key" ]] || return 1
       [[ "$output" == *$'\n'* ]] || return 1
       output="${output#*$'\n'}"
@@ -1784,11 +1796,44 @@ run_original_logic() {
     esac
     success_echo "✅ 构建类型：$selected"
   }
-  # ✅ 选择 flavor 和构建模式（release/debug/profile）
-  prompt_flavor_and_mode() {
-    local entered_flavor=""
-    read -r "entered_flavor?$(jobs_prompt_render "📎 请输入 flavor（回车保留 ${flavor_name:-空}）: ")" || return 130
-    [[ -z "$entered_flavor" ]] || flavor_name="$entered_flavor"
+# 左方向键结束当前编辑，并将返回动作与字符串输入分开。
+jobs_config_back_widget() {
+  config_back=1
+  BUFFER=''
+  # 页切换前清掉已排队的按键，上一页只接受返回后重新按下的键。
+  local pending_key=''
+  while IFS= read -sk 1 -t 0.15 pending_key 2>/dev/null; do
+    :
+  done
+  zle accept-line
+}
+# 仅读取配置页；专用键位不改动用户的默认绑定。
+jobs_read_config_line() {
+  local KEYTIMEOUT=30 sequence=''
+  local prompt="$1" answer='' config_back=0 read_result=0
+  if [[ -t 0 ]]; then
+    zle -N jobs_config_back_widget
+    bindkey -N jobs-config-line emacs
+    for sequence in $'\e[D' $'\eOD' $'\e\e[D' $'\e\eOD' $'\e[1;'{2..8}D; do
+      bindkey -M jobs-config-line "$sequence" jobs_config_back_widget || { read_result=1; break; }
+    done
+    (( read_result != 0 )) || vared -e -M jobs-config-line -m jobs-config-line -p "${prompt//\%/%%}" answer || read_result=$?
+    bindkey -D jobs-config-line
+    (( config_back == 0 )) || return 10
+    (( read_result == 0 )) || return 1
+  else
+    IFS= read -r "answer?$prompt" || return 1
+  fi
+  REPLY="$answer"
+}
+  # 在 flavor 输入页返回产物类型，回车沿用已填值。
+  prompt_build_flavor() {
+    jobs_read_config_line "$(jobs_prompt_render "📎 请输入 flavor（回车保留 ${flavor_name:-空}，← 返回构建类型）：")" || return $?
+    [[ -z "$REPLY" ]] || flavor_name="$REPLY"
+    return 0
+  }
+  # 构建模式页左键回到 flavor 输入页。
+  select_build_mode() {
     local modes=("release" "debug" "profile")
     warn_echo "⚙️ 请选择构建模式："
     choose_build_row '构建模式' 1 "${modes[@]}" || return $?
@@ -1811,22 +1856,23 @@ run_original_logic() {
     choose_build_row 'JDK 版本' 1 "${versions[@]}" || return $?
     selected_jdk="$BUILD_SELECTED_ROW"
   }
-  # 完成三层选择后才允许安装 JDK 或开始构建，返回不会触发业务。
+  # 完成四层选择后才允许安装 JDK 或开始构建，返回不会触发业务。
   select_build_plan() {
     local stage=1 result=0
     while true; do
       result=0
       case "$stage" in
         1) select_build_target || result=$? ;;
-        2) prompt_flavor_and_mode || result=$? ;;
-        3) select_java_version || result=$? ;;
+        2) prompt_build_flavor || result=$? ;;
+        3) select_build_mode || result=$? ;;
+        4) select_java_version || result=$? ;;
       esac
       if (( result == 10 )); then
         (( stage-- ))
         continue
       fi
       (( result == 0 )) || { warn_echo '构建选择已停止，未开始构建。'; return "$result"; }
-      (( stage == 3 )) && return 0
+      (( stage == 4 )) && return 0
       (( stage++ ))
     done
   }
@@ -2055,7 +2101,7 @@ run_original_logic() {
       install_homebrew                            # ✅ 自检 Homebrew
       install_fzf                                 # ✅ 自检 Homebrew.fzf
       resolve_flutter_root                        # ✅ 获取 Flutter 根目录
-      select_build_plan || return $?              # 完成目标、模式与 JDK 选择；子层左键返回，取消停止。
+      select_build_plan || return $?              # 完成目标、flavor、模式与 JDK 选择；子层左键返回，取消停止。
       detect_flutter_command || return $?         # ✅ 判断是否使用 FVM
       configure_java_env || return $?             # 选定计划后才安装 JDK 并保存配置。
     

@@ -984,7 +984,7 @@ jobs_harmony_stop_query() {
 # 第一屏固定自述与回车确认；帮助和只读检查不要求交互。
 jobs_run_harmony_intro() {
   jobs_entry_intro_line title '运行 Flutter 项目（鸿蒙模拟器）'
-  jobs_entry_intro_line body '1、选择已有鸿蒙模拟器；没有时初始化。下载、创建与许可逐项确认，保留既有实例。'
+  jobs_entry_intro_line body '1、选择已有鸿蒙模拟器；没有时初始化。选择机型与系统后输入名称或回车用默认名，提交即创建并启动。保留既有实例，下载与许可按提示确认。'
   jobs_entry_intro_line body '2、使用工程适配的鸿蒙 Flutter SDK，核验 HAP 能力；缺失 FVM 绑定停止，不替换全局 SDK。'
   jobs_entry_intro_line body '3、SDK 下载前自动检测网络，仅本次进程选路；失败持续重试至成功或 Ctrl+C。随后解析依赖并运行；不改系统代理与签名。'
   jobs_entry_intro_line body '4、fzf 选择，Esc / Ctrl+C 取消；--check 仅校验工程清单，不调用 SDK。'

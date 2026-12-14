@@ -13,7 +13,7 @@
 ## 一、功能覆盖 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 - 检查 [**Homebrew**](https://brew.sh/)、jenv、JDK、[**Android**](https://developer.android.com) SDK 与 build-tools。
-- 选择或创建 AVD 并等待启动。
+- 选择已连接的模拟器，或启动指定 AVD。新建时调用同级[初始化 Android 模拟器](<../【MacOS】📱双击初始化Android模拟器.command/README.md>)。选好机型和系统映像后，可输入名称并回车，也可直接回车采用默认名（如 `pixel_8_API_36_arm64_v8a`）。提交后直接创建并启动，无须再次确认。默认名冲突时自动加序号，自定义名称重复或无效则重新输入。名称限 1–80 个英文字母、数字、下划线、点或连字符，首位为字母或数字。创建后回到设备列表，待开机后刷新并选择运行目标。已有设备不询问名称。
 - 识别 [**FVM**](https://fvm.app)。
 - 处理依赖和 clean。
 - 按 flavor、模式和 [**Dart**](https://dart.dev) 入口运行。

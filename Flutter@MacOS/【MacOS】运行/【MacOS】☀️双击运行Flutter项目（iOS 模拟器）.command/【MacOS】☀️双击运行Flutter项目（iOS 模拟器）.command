@@ -1602,7 +1602,7 @@ run_original_logic() {
     success_echo "   1. 拖入 Flutter 项目根目录（含 pubspec.yaml 和 lib/main.dart）或 Dart 单文件（含 void main）" | jobs_intro_style body
     success_echo "   2. 自动识别 FVM、构建模式、flavor 参数" | jobs_intro_style body
     success_echo "   3. 自动启动 iOS 模拟器，处理假后台问题" | jobs_intro_style body
-    success_echo "   4. 支持 fzf 模拟器选择与创建（设备 + 系统组合）" | jobs_intro_style body
+    success_echo "   4. 新建模拟器时选择机型和系统，输入名称或直接回车用默认名，启动后自动运行到新设备" | jobs_intro_style body
     success_echo "   5. flutter run 日志异常时自动修复 CocoaPods" | jobs_intro_style body
     success_echo "   6. 自动创建桌面 .command 快捷方式" | jobs_intro_style body
     success_echo "====================================================================" | jobs_intro_style title
@@ -1688,10 +1688,36 @@ run_original_logic() {
       warn_echo "⏭️ 跳过 pub get。"
     fi
   }
+  # 从系统清单独立读取设备标识与名称，名称中的括号、中文和 UUID 均按原文显示。
+  ios_simulator_rows() {
+    setopt localoptions pipefail
+    xcrun simctl list devices available --json | /usr/bin/osascript -l JavaScript -e '
+      ObjC.import("Foundation");
+      function run(args) {
+        var data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
+        var devices = JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding))).devices;
+        if (!devices || typeof devices !== "object" || Array.isArray(devices)) throw Error("模拟器清单无效");
+        var rows = [], booted = false;
+        Object.keys(devices).forEach(function (runtime) {
+          if (!Array.isArray(devices[runtime])) throw Error("模拟器列表无效");
+          devices[runtime].forEach(function (item) {
+            if (item.state === "Booted") booted = true;
+            if (!/^com\.apple\.CoreSimulator\.SimRuntime\.iOS-/.test(runtime) || item.isAvailable === false) return;
+            if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.udid)) return;
+            var name = String(item.name || item.udid).replace(/[\x00-\x1f\x7f]/g, " ");
+            var version = runtime.split(".iOS-")[1].replace(/-/g, ".");
+            rows.push(item.udid + "\t" + name + "\tiOS " + version + " · " + item.udid.slice(0, 8));
+          });
+        });
+        return args[0] === "booted" ? (booted ? "yes" : "") : rows.join("\n");
+      }
+    ' "${1:-rows}"
+  }
   # ✅  修复模拟器假后台
   fix_fake_simulator() {
     warn_echo "🕵️ 检测模拟器是否处于假后台..."
-    booted_check=$(xcrun simctl list devices | grep "(Booted)") # ✅ 使用 simctl 检查当前是否有已启动（Booted）状态的模拟器设备
+    local booted_check="" simulator_running=""
+    booted_check="$(ios_simulator_rows booted)" || { warn_echo "模拟器状态读取失败，跳过后台清理。"; return 0; }
     simulator_running=$(pgrep -f Simulator)                     # ✅ 检查是否存在 Simulator 应用的后台进程（即进程存在但可能界面未显示）
   
     # 🧠 如果没有任何 Booted 状态的设备，但检测到 Simulator 进程，说明是“假后台”
@@ -1731,7 +1757,8 @@ run_original_logic() {
   }
   # ✅ 启动模拟器
   launch_simulator() {
-    local sim_check=$(xcrun simctl list devices | grep Booted)
+    local sim_check=""
+    sim_check="$(ios_simulator_rows booted)" || return 1
     if [[ -n "$sim_check" ]]; then
       success_echo "📱 模拟器已启动。"
       return
@@ -1746,37 +1773,54 @@ run_original_logic() {
   }
   # ✅ 选择 iOS 模拟器（fzf），并启动该设备
   select_or_create_device() {
-    local device_list selected_device
-    local creator="${SCRIPT_PATH:h:h}/【MacOS】📱双击初始化iOS模拟器.command/【MacOS】📱双击初始化iOS模拟器.command"
-
+    local device_list="" selected_device="" receipt="" created="" row="" result=0
+    local creator="${SCRIPT_PATH:A:h:h}/【MacOS】📱双击初始化iOS模拟器.command/【MacOS】📱双击初始化iOS模拟器.command"
+    local -a rows
     while true; do
-      device_list=$(xcrun simctl list devices available | grep -E 'iPhone|iPad' | awk -F'[()]' '{gsub(/^[ \t]+/, "", $1); print $1 " (" $2 ")"}')
-      [[ -z "$device_list" ]] || device_list+=$'\n'
-      device_list+=$'刷新设备\n新建 iOS 模拟器'
-      selected_device=$(print -r -- "$device_list" | fzf --prompt="📱 选择 iOS 模拟器设备 > " --height=50% --reverse) || return $?
-      case "$selected_device" in
-        '刷新设备') continue ;;
-        '新建 iOS 模拟器')
+      device_list="$(ios_simulator_rows)" || { error_echo '无法读取 iOS 模拟器清单。'; return 1; }
+      rows=("${(@f)device_list}")
+      [[ -n "$device_list" ]] || rows=()
+      if [[ -n "$created" ]]; then
+        selected_device=""
+        for row in "${rows[@]}"; do
+          [[ "${row%%$'\t'*}" != "$created" ]] || { selected_device="$row"; break; }
+        done
+        [[ -n "$selected_device" ]] || { error_echo '新模拟器未在系统清单中出现，已停止运行。'; return 1; }
+        break
+      fi
+      rows+=($'refresh\t刷新设备' $'new\t新建 iOS 模拟器')
+      selected_device=$(print -rl -- "${rows[@]}" | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE='' fzf \
+        --no-multi --delimiter=$'\t' --with-nth=2.. --prompt="📱 选择 iOS 模拟器设备 > " --height=50% --reverse) || return $?
+      (( ${rows[(Ie)$selected_device]} )) || { error_echo '所选设备已失效。'; return 1; }
+      case "${selected_device%%$'\t'*}" in
+        refresh) continue ;;
+        new)
           [[ -f "$creator" ]] || { error_echo '未找到同目录的 iOS 模拟器初始化脚本。'; continue; }
-          /bin/zsh "$creator" || return $?
+          receipt="$(/usr/bin/mktemp "${TMPDIR:-/tmp}/JobsFlutterIOS.XXXXXX")" || return 1
+          {
+            JOBS_FLUTTER_CREATED_DEVICE_FILE="$receipt" /bin/zsh "$creator" || result=$?
+            if [[ -f "$receipt" && ! -L "$receipt" ]]; then created="$(<"$receipt")"; fi
+          } always {
+            /bin/rm -f -- "$receipt"
+          }
+          (( result == 0 )) || return "$result"
+          [[ -n "$created" ]] || continue
+          [[ "$created" == ios$'\t'* ]] || return 1
+          created="${created#*$'\t'}"
+          [[ -n "$created" ]] || return 1
           ;;
         *) break ;;
       esac
     done
-
-    ios_device_id=$(echo "$selected_device" | grep -oE '[0-9A-Fa-f\-]{36}')
-    ios_device_name=$(echo "$selected_device" | sed -E 's/\s+\([0-9A-Fa-f\-]+\)$//')
-
-    if [[ -n "$ios_device_id" ]]; then
-      highlight_echo "📱 启动模拟器：$ios_device_name"
-      xcrun simctl boot "$ios_device_id" >/dev/null 2>&1
-      open -a Simulator
-      sleep 2
-      success_echo "✅ 设备启动完成：$ios_device_name"
-    else
-      error_echo "❌ 解析设备 UDID 失败：$selected_device"
-      exit 1
-    fi
+    ios_device_id="${selected_device%%$'\t'*}"
+    ios_device_name="${selected_device#*$'\t'}"
+    ios_device_name="${ios_device_name%%$'\t'*}"
+    [[ -z "$created" ]] || return 0
+    highlight_echo "📱 启动模拟器：$ios_device_name"
+    xcrun simctl boot "$ios_device_id" >/dev/null 2>&1
+    open -a Simulator
+    sleep 2
+    success_echo "✅ 设备启动完成：$ios_device_name"
   }
   # ✅ 运行 Flutter 项目
   run_flutter_app() {

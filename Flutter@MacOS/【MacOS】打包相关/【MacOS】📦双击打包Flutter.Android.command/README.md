@@ -29,7 +29,7 @@
 
 在本 README 所在目录打开终端，也可双击同名 `.command`。先阅读内置自述，确认显示的目标再继续；`Ctrl+C` 可取消。
 
-选择面板用 `Enter` 确认当前高亮项；构建模式按 `←` 返回 APK / AAB，JDK 按 `←` 返回构建模式，可继续逐层返回。返回时保留已填写的 flavor，再次输入时回车沿用。`Esc` / `Ctrl+C`、空选或选择器失败立即停止，不默认选择 APK，也不安装 JDK、写入 Java 配置或开始构建。依赖自检仍在构建计划选择之前进行。
+选择面板用 `Enter` 确认当前高亮项；JDK、构建模式和 flavor 输入页按 `←` 依次返回构建模式、flavor 和 APK / AAB 类型。返回时保留已填写的 flavor，再次输入时回车沿用。`Esc` / `Ctrl+C`、空选或选择器失败立即停止，不默认选择 APK，也不安装 JDK、写入 Java 配置或开始构建。依赖自检仍在构建计划选择之前进行。
 
 ```shell
 zsh './【MacOS】📦双击打包Flutter.Android.command'

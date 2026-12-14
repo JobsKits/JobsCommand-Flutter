@@ -13,7 +13,7 @@
 ## 一、功能覆盖 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 - 默认枚举已有 AVD并验证设备名。
-- -Mode Create 时准备健康 JDK/SDK、检查加速、选择镜像与机型、创建唯一 AVD并启动。
+- -Mode Create 时准备健康 JDK/SDK、检查加速、选择镜像与机型。选定机型和系统后可输入模拟器名称，直接回车采用提示中的默认名。提交有效名称即创建并启动，重名或格式不符只重问名称。
 
 ## 二、选项与结果 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
