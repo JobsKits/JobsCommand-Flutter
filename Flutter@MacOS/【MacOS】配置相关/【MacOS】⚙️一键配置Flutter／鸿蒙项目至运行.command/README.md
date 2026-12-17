@@ -161,7 +161,7 @@ SDK 缓存在用户缓存目录的 `JobsFlutter/fvm/harmony/versions/`。已有 
 
 主日志为系统临时目录 `JobsFlutterHarmonySetup.*/setup.log`，运行交互另存同目录 `run.typescript`；后者是保留终端显示和热重载能力的原始终端记录，可能包含控制字符。模拟器独立日志在系统临时目录 `JobsHarmonySimulator.*/CreateHarmonySimulator.log`。
 
-模拟器核心从用户指定的 `OS@Extension/MacOS@Extension/【MacOS】JobsHarmonySimulatorCreator` 复制，参考源码 SHA-256 为 `6d3f23f6eb32c4b045b5c17da82d693dc271d5a45ef31ffcf0881f6efb4957af`；只把入口改为可被 `source`，业务保持一致。运行时不依赖外部参考目录。
+模拟器核心从用户指定的 `OS@Extension/MacOS@Extension/【MacOS】新建 Harmony 模拟器` 复制，参考源码 SHA-256 为 `6d3f23f6eb32c4b045b5c17da82d693dc271d5a45ef31ffcf0881f6efb4957af`；只把入口改为可被 `source`，业务保持一致。运行时不依赖外部参考目录。
 
 ```shell
 /bin/zsh -n './【MacOS】⚙️一键配置Flutter／鸿蒙项目至运行.command'
@@ -183,5 +183,7 @@ Flutter SDK 获取前会检测本次网络：日志说明 Flutter / Dart / engin
 运行和打包前先检查 `precache --ohos` 能力并补齐平台资源；没有该能力时明确停止。依赖解析、构建和运行失败保留原退出码，SDK 重试不重复这些业务动作。完整复制本目录（含 `Scripts`）即可迁移；网络适配隔离验证见 [SDK 网络适配测试](./Tests/test_sdk_network_adapter.py/README.md)，不进行真实 SDK 下载或设备运行。
 
 **终端配色保护：** 独立运行时，在支持完整保存与恢复配色的交互终端中临时使用黑底白字及统一强调色；正常结束、失败或可捕获中断后恢复进入前的配色，不修改终端全局偏好或 Shell 启动配置。不支持完整保护、无交互终端、`NO_COLOR`、既有纯文本模式和 Sourcetree 场景不切换配色，并沿用纯文本输出约定。强制终止（如 `kill -9`）无法由脚本自身保证恢复，请使用运行时显示的独立恢复入口。
+
+Homebrew 下载按当前公网出口选源。仅中国大陆出口优先测试清华和中科大镜像。境外和地区未知时只测官方线路，低速或失败重试也不访问大陆镜像。跳过更新且无需下载时不探测。保留用户显式源，不改全局配置。 交互终端的退出码零绿、非零红，日志为纯文本。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

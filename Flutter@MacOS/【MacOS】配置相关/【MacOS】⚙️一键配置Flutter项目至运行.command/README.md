@@ -118,7 +118,7 @@ fvm flutter doctor -v
 
 ## 鸿蒙模拟器逻辑的复用与维护
 
-来源：`OS@Extension/MacOS@Extension/JobsHarmonySimulatorCreator/Scripts/CreateHarmonySimulator.zsh`，同步日期 2026-10-23。参考来源为本仓上层 OS@Extension 中的同名工程。
+来源：`OS@Extension/MacOS@Extension/【MacOS】新建 Harmony 模拟器/Scripts/【MacOS】CreateHarmonySimulator.zsh/【MacOS】CreateHarmonySimulator.zsh`，同步日期 2026-10-23。参考来源为本仓上层 OS@Extension 中的同名工程。
 
 已将源码快照放入 `Scripts/vendor/CreateHarmonySimulator.zsh`，运行时不依赖该绝对路径，也不需要安装 Finder 扩展。上游快照 SHA-256：`6d3f23f6eb32c4b045b5c17da82d693dc271d5a45ef31ffcf0881f6efb4957af`。
 
@@ -168,3 +168,4 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Tests -p 'test_*.py' -
 
 **终端配色保护：** 独立运行时，在支持完整保存与恢复配色的交互终端中临时使用黑底白字及统一强调色；正常结束、失败或可捕获中断后恢复进入前的配色，不修改终端全局偏好或 Shell 启动配置。不支持完整保护、无交互终端、`NO_COLOR`、既有纯文本模式和 Sourcetree 场景不切换配色，并沿用纯文本输出约定。强制终止（如 `kill -9`）无法由脚本自身保证恢复，请使用运行时显示的独立恢复入口。
 
+Homebrew 下载按当前公网出口选源。仅中国大陆出口优先测试清华和中科大镜像。境外和地区未知时只测官方线路，低速或失败重试也不访问大陆镜像。跳过更新且无需下载时不探测。保留用户显式源，不改全局配置。 交互终端的退出码零绿、非零红，日志为纯文本。

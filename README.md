@@ -1,5 +1,7 @@
 # `JobsCommand@Flutter`
 
+![Framework Flutter](https://img.shields.io/badge/framework-Flutter-6355b9) ![Type Scripts](https://img.shields.io/badge/type-Scripts-475569)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
