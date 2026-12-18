@@ -792,7 +792,7 @@ jobs_terminal_style_bootstrap() {
 jobs_terminal_style_bootstrap "$0" "$@"
 # <<< Jobs terminal style protection v1 <<<
 
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题和正文统一绿色；非彩色终端输出纯文本。
 # >>> Jobs Homebrew install choice >>>
 # 输出安装诊断，避免混入返回的命令路径。
 # JOBS_INPUT_CHOICE_STYLE_BEGIN
@@ -1948,25 +1948,18 @@ jobs_flutterrun_python_preflight() {
 # 按终端能力渲染自述，纯文本环境不输出 ANSI。
 jobs_intro_style() {
   local intro_color=0
-  if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
-     [ -z "${NO_COLOR+x}" ] && [ "${PLAIN_OUTPUT:-0}" != 1 ] &&
-     [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]; then
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
     intro_color=1
   fi
-  /usr/bin/awk -v color="$intro_color" -v role="${1:-body}" '
+  /usr/bin/awk -v color="$intro_color" '
     BEGIN { esc = sprintf("%c", 27) }
     {
       gsub(esc "\\[[0-9;]*m", "")
       gsub(/\\(033|e|x1[bB])\[[0-9;]*m/, "")
       if (!color || $0 ~ /^[[:space:]]*$/) { print; next }
-      numbered = ($0 ~ /^[[:space:]➤ℹ🔹✔⚠]*([0-9]+[、.)）]|[0-9]+️⃣|[-•])/)
-      heading = ($0 ~ /^[[:space:]]*#{1,6}[[:space:]]/ || $0 ~ /[：:][[:space:]]*$/ || $0 ~ /^[[:space:]]*[=━─-]{3}/)
-      title = (!numbered && (role == "title" || heading))
-      if (role == "auto" && !seen && !numbered) title = 1
-      if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc "[0;32m", $0, esc "[0m"
     }
-  ' | jobs_prompt_filter
+  ' | jobs_url_format "$intro_color" 1
 }
 SCRIPT_PATH="${${(%):-%x}:A}"
 SCRIPT_DIR="${SCRIPT_PATH:h}"
@@ -2003,8 +1996,11 @@ run_selected_setup() {
     jobs_note '检测到 Rosetta，切换原生 arm64 后重新运行。'
     exec /usr/bin/arch -arm64 /bin/zsh "$SCRIPT_PATH" "$@"
   fi
-  jobs_read "$(jobs_prompt_render '已了解用途，回车继续；任意非空输入 / Ctrl+C 取消：')" || return $?
-  [[ -z "$REPLY" ]] || return 130
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || return 130
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
   local log_dir=""
   log_dir="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/JobsFlutterSetup.XXXXXX")" || return 1
   LOG_FILE="$log_dir/setup.log"

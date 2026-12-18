@@ -789,7 +789,7 @@ jobs_terminal_style_bootstrap "$0" "$@"
 
 
 
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题和正文统一绿色；非彩色终端输出纯文本。
 # JOBS_FLUTTER_NETWORK_ADAPTER_BEGIN
 # 捕获真实入口参数；后续切换工程目录不影响随包模块定位。
 # JOBS_INPUT_CHOICE_STYLE_BEGIN
@@ -2102,25 +2102,18 @@ jobs_flutter_sdk_selected() {
 
 jobs_intro_style() {
   local intro_color=0
-  if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
-     [ -z "${NO_COLOR+x}" ] && [ "${PLAIN_OUTPUT:-0}" != 1 ] &&
-     [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]; then
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
     intro_color=1
   fi
-  /usr/bin/awk -v color="$intro_color" -v role="${1:-body}" '
+  /usr/bin/awk -v color="$intro_color" '
     BEGIN { esc = sprintf("%c", 27) }
     {
       gsub(esc "\\[[0-9;]*m", "")
       gsub(/\\(033|e|x1[bB])\[[0-9;]*m/, "")
       if (!color || $0 ~ /^[[:space:]]*$/) { print; next }
-      numbered = ($0 ~ /^[[:space:]➤ℹ🔹✔⚠]*([0-9]+[、.)）]|[0-9]+️⃣|[-•])/)
-      heading = ($0 ~ /^[[:space:]]*#{1,6}[[:space:]]/ || $0 ~ /[：:][[:space:]]*$/ || $0 ~ /^[[:space:]]*[=━─-]{3}/)
-      title = (!numbered && (role == "title" || heading))
-      if (role == "auto" && !seen && !numbered) title = 1
-      if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc "[0;32m", $0, esc "[0m"
     }
-  ' | jobs_prompt_filter
+  ' | jobs_url_format "$intro_color" 1
 }
 set -euo pipefail
 setopt NO_NOMATCH
@@ -2241,7 +2234,11 @@ show_script_intro_and_wait() {
   print -r -- 'FVM 按真实声明和来源准备，使用影子项目获取并校验真实配置未变；不 fvm use，不回退其它版本。无声明且无现成 SDK 时另行选择稳定版或已有 SDK。' | jobs_intro_style body
   print -r -- '选择模式默认取消；Ctrl+C 或 EOF 停止。日志与最终输出在初始化后显示。' | jobs_intro_style body
   [[ -t 0 ]] || { print -u2 -r -- '当前无交互输入，未开始收集或获取 SDK。'; return 1; }
-  IFS= read -r "?$(jobs_prompt_render '👉 已了解用途与影响，按回车继续；Ctrl+C 取消：')" _ || return 130
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || return 130
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 
 # 清理终端拖入路径的首尾引号、换行和常见转义字符。

@@ -627,9 +627,9 @@ function Invoke-JobsRecording {
 function Invoke-JobsTask {
     [CmdletBinding()]
     param([string]$Action, [string]$Title, [hashtable]$Options)
-    Write-JobsEnterChoiceText ('=== ' + $Title + ' ===') -ForegroundColor Red
-    Write-JobsEnterChoiceText '范围：Windows Flutter / Android / HarmonyOS / 当前用户配置；写操作会改变所选工程或工具缓存。先核对目标，Ctrl+C 可取消。'
-    Write-JobsEnterChoiceText '使用 -Plan 仅展示入口；-Check 仅检查路径与功能包；执行命令使用独立 argv，不拼接或 eval 用户输入。'
+    Write-JobsEnterChoiceText ('=== ' + $Title + ' ===') -ForegroundColor Green
+    Write-JobsEnterChoiceText '范围：Windows Flutter / Android / HarmonyOS / 当前用户配置；写操作会改变所选工程或工具缓存。先核对目标，Ctrl+C 可取消。' -ForegroundColor Green
+    Write-JobsEnterChoiceText '-Plan 仅展示计划，-Check 仅检查路径与功能包。' -ForegroundColor Green
     if ($Options.Plan) { Write-JobsEnterChoiceText ('计划：' + $Action + '；目标：' + $Options.TargetPath); return }
     if ($Options.Check) {
         if ($Options.TargetPath) { [void](Resolve-JobsDirectory $Options.TargetPath) }
@@ -643,8 +643,12 @@ function Invoke-JobsTask {
     }
     if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw '真实操作仅支持 Windows。可以在其它系统使用 -Plan / -Check。' }
     if ([Console]::IsInputRedirected) { throw '需要交互终端；输入重定向或 EOF 时停止。只读检查请传 -Plan / -Check。' }
-    Write-JobsEnterChoiceText ('日志位于系统临时目录 JobsFlutter-' + $Action + '-时间戳.log')
-    if ((Read-JobsEnterChoiceHost '回车继续，其它输入取消') -cne '') { throw '用户取消。' }
+    Write-JobsEnterChoiceText ('日志位于系统临时目录 JobsFlutter-' + $Action + '-时间戳.log') -ForegroundColor Green
+    do {
+        Write-JobsEnterChoiceText '直接按回车继续，Ctrl+C 取消：' -NoNewline -Question
+        $introAnswer = [Console]::ReadLine()
+        if ($null -eq $introAnswer) { throw '输入已结束，已取消。' }
+    } while ($introAnswer.Length -ne 0)
     $log = Join-Path ([IO.Path]::GetTempPath()) ('JobsFlutter-' + $Action + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8) + '.log')
     Start-Transcript -LiteralPath $log | Out-Null
     $originalPath=$env:PATH

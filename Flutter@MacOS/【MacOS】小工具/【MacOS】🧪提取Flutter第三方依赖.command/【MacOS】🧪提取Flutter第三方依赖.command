@@ -1612,12 +1612,10 @@ DESTINATION_PATH=""
 DART_EXECUTABLE=""
 # 自述根据终端能力降级为纯文本，不给日志加入 ANSI。
 intro_line() {
-  local role="$1" message="$2" code="0;34"
-  [[ "$role" == title ]] && code="1;31"
-  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" ]]; then
-    printf '\033[%sm%s\033[0m\n' "$code" "$message"
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$2"
   else
-    print -r -- "$message"
+    print -r -- "$2"
   fi
 }
 # 业务开始前打印内置自述并等待回车，EOF 与非空输入取消。
@@ -1625,11 +1623,13 @@ show_script_intro_and_wait() {
   intro_line title '提取 Flutter 第三方依赖'
   intro_line body '1、复制实际解析的 Pub 直接、间接、开发依赖及插件包内平台源码。'
   intro_line body '2、只读源项目与缓存；输出独立目录、依赖清单和许可证，不自动 pub get。'
-  jobs_prompt_output intro_line body '3、目标可输入或拖入，直接回车使用系统桌面；Ctrl+C 随时取消。'
+  intro_line body '3、目标可输入或拖入，直接回车使用系统桌面；Ctrl+C 随时取消。'
   intro_line body '4、日志在确认后创建于系统临时目录；缺失或损坏的 Dart 需自行修复。'
-  local answer=""
-  IFS= read -r "answer?$(jobs_prompt_render '已了解用途与范围，按回车继续；非空取消：')" || exit 0
-  [[ -z "$answer" ]] || exit 0
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 0
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 初始化日志、定位同目录引擎；环境变更仅作用于本进程。
 initialize_runtime() {

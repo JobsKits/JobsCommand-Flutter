@@ -1864,10 +1864,24 @@ manage_finder_menu() {
 }
 
 # 展示默认 Shell 与菜单管理入口的职责；具体写操作继续由原分支确认。
+jobs_intro_text() {
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$1"
+  else
+    print -r -- "$1"
+  fi
+}
+
 show_shell_switcher_intro() {
-  print -r -- '脚本自述：查看或管理当前用户默认 Shell 与 Finder 菜单。'
-  print -r -- '影响：选择切换或安装后可能修改当前用户 Shell 或菜单；状态与帮助只读。'
-  print -r -- '取消方式：保留原选择与确认，Ctrl+C 可终止当前流程。'
+  jobs_intro_text '脚本自述：查看或管理当前用户默认 Shell 与 Finder 菜单。'
+  jobs_intro_text '影响：选择切换或安装后可能修改当前用户 Shell 或菜单；状态与帮助只读。'
+  if (( $# == 0 )); then
+    local jobs_intro_reply
+    while true; do
+      IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 130
+      [[ -z "$jobs_intro_reply" ]] && break
+    done
+  fi
 }
 # 保留帮助、状态、显式动作与交互菜单的分流协议。
 dispatch_shell_switcher() {
@@ -1903,7 +1917,7 @@ dispatch_shell_switcher() {
 }
 # 编排固定说明与当前入口的高层职责。
 main() {
-  show_shell_switcher_intro # 首先展示本工具职责、写操作范围与取消方式。
+  show_shell_switcher_intro "$@" # 首先展示本工具职责、写操作范围与取消方式。
   dispatch_shell_switcher "$@" # 保留帮助、状态、显式动作与交互菜单的分流协议。
 }
 

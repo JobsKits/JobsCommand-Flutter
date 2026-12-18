@@ -1927,12 +1927,10 @@ jobs_python_prepare_venv() {
 
 # 按终端能力输出红色标题和蓝色正文，纯文本环境不含 ANSI。
 jobs_intro_line() {
-  local role="$1" message="$2" color='0;34'
-  [[ "$role" != title ]] || color='1;31'
-  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" ]]; then
-    printf '\033[%sm%s\033[0m\n' "$color" "$message"
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$2"
   else
-    print -r -- "$message"
+    print -r -- "$2"
   fi
 }
 # 先展示固定自述；帮助及只读检查无须确认，真实业务仅接受终端回车。
@@ -1952,9 +1950,11 @@ show_script_intro_and_wait() {
     esac
   done
   [[ -t 0 && -t 2 ]] || { print -u2 -r -- '✖ 请在交互终端双击或运行；输入重定向不能授权安装。'; exit 1; }
-  jobs_prompt_output --question print -u2 -n -r -- '已了解用途与影响，回车继续；任意非空输入 / Ctrl+C 取消：'
-  IFS= read -r answer || exit 130
-  [[ -z "$answer" ]] || exit 130
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 130
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 在确认之后初始化路径、选项和相邻功能库，不读取外部 README。
 jobs_initialize() {

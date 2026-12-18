@@ -884,16 +884,16 @@ jobs_open_harmony_intro() {
   jobs_entry_intro_line body '2、Apple Silicon 原生 macOS，fzf 选择；Esc / Ctrl+C 取消；日志位于临时目录 JobsHarmonySimulator.*。'
   [[ "${1:-}" != --check && "${1:-}" != --help && "${1:-}" != -h ]] || return 0
   [[ -t 0 ]] || { print -u2 '需要交互终端；只读检查用 --check。'; exit 1; }
-  local answer=""
-  IFS= read -r "answer?$(jobs_prompt_render '按回车继续；非空输入取消：')" || exit 130
-  [[ -z "$answer" ]] || exit 130
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 130
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 仅处理自述颜色；日志仍使用后端自己的配色和纯文本策略。
 jobs_entry_intro_line() {
-  local color='0;34'
-  [[ "$1" != title ]] || color='1;31'
-  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" ]]; then
-    printf '\033[%sm%s\033[0m\n' "$color" "$2"
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$2"
   else
     print -r -- "$2"
   fi

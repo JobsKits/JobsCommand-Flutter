@@ -990,16 +990,16 @@ jobs_run_harmony_intro() {
   jobs_entry_intro_line body '4、fzf 选择，Esc / Ctrl+C 取消；--check 仅校验工程清单，不调用 SDK。'
   [[ "${1:-}" != --check && "${1:-}" != --help && "${1:-}" != -h ]] || return 0
   [[ -t 0 ]] || { print -u2 '需要交互终端；只读检查用 --check --project。'; exit 1; }
-  local answer=""
-  IFS= read -r "answer?$(jobs_prompt_render '按回车继续；非空输入取消：')" || exit 130
-  [[ -z "$answer" ]] || exit 130
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 130
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 自述标题红色粗体、正文蓝色；无颜色终端保持纯文本。
 jobs_entry_intro_line() {
-  local color='0;34'
-  [[ "$1" != title ]] || color='1;31'
-  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" ]]; then
-    printf '\033[%sm%s\033[0m\n' "$color" "$2"
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$2"
   else
     print -r -- "$2"
   fi

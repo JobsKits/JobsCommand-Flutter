@@ -20,7 +20,7 @@
 
 ## 二、确认、副作用与日志 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-首屏回车授权，非空输入取消。新建时，选定机型和系统后可输入模拟器名称，直接回车采用提示中的默认名。提交有效名称即创建并启动，重名或格式不符只重问名称。命名时按 Ctrl+C 可取消。列表优先使用 [**fzf**](https://formulae.brew.sh/formula/fzf) 上下选择与输入筛选。初始化流程可能下载数 GB 镜像、写入本用户工具缓存和新增实例；不会删除或覆盖现有设备，不改系统代理、全局 Flutter 或项目 FVM。
+首屏直接回车继续，非空输入会重新提示。新建时，选定机型和系统后可输入模拟器名称，直接回车采用提示中的默认名。提交有效名称即创建并启动，重名或格式不符只重问名称。命名时按 Ctrl+C 可取消。列表优先使用 [**fzf**](https://formulae.brew.sh/formula/fzf) 上下选择与输入筛选。初始化流程可能下载数 GB 镜像、写入本用户工具缓存和新增实例；不会删除或覆盖现有设备，不改系统代理、全局 Flutter 或项目 FVM。
 
 [**Android**](https://developer.android.com) 使用官方 SDK 仓库与 Adoptium JDK；[**HarmonyOS**](https://developer.huawei.com/consumer/cn/) 工具来源与许可在实际操作前展示。打开已有鸿蒙实例入口只查询与启动，工具缺失直接停止。运行 [**Flutter**](https://flutter.dev/) 可更新项目依赖和构建缓存，签名与插件兼容性沿用工程。日志精确位置由终端打印，macOS 位于系统临时目录，Windows 入口使用临时 Transcript，工具日志位于当前用户本地数据目录。
 

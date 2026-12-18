@@ -1750,14 +1750,10 @@ android_help() {
 # 首屏写死用途、影响和取消方法，再按入口区分只读请求与交互确认。
 show_script_intro_and_wait() {
     android_prepare_context
-    android_log '━━━━━━━━━━ Android 模拟器：新建 / 启动 ━━━━━━━━━━' '1;31'
-    android_log "当前脚本：${SCRIPT_PATH}"
-    android_log '1、双击可启动已有 AVD，也可新建；桌面右键使用 --create 直接新建。'
-    android_log '2、新建时先选完整设备清单，再选匹配 Apple Silicon / Intel 的手机或平板系统映像。'
-    jobs_prompt_output android_log '3、首屏回车即授权本次自动体检、补齐或修复必要 SDK / Java / 命令行工具 / emulator 和键盘选择器 fzf；健康组件不升级。工具下载约数百 MB，选中映像可能数 GB，不再逐层询问安装。'
-    android_log '4、不覆盖或清理现有 AVD，不改系统代理；仅缺失 fzf 时使用 Homebrew，Homebrew 缺失按所选路径准备并登记 shellenv。'
-    jobs_prompt_output android_log '5、无映像时自动读取官方清单，选中后直接安装；SDK 许可证仍须本人阅读接受。列表用方向键 / Tab 和回车选择，← 返回真正上一层；选择后输入名称或直接回车用默认名，提交即创建并启动，Ctrl+C 取消。'
-    android_log "日志位置：${LOG_FILE}（确认后创建；--check / --help 不写日志）"
+    android_log '双击可启动已有 AVD，也可新建；桌面右键使用 --create 直接新建。' '0;32'
+    android_log '回车后按需安装或修复 SDK、Java、模拟器与 fzf，可能安装 Homebrew 并写入 shellenv。' '0;32'
+    android_log '选中镜像后直接下载（可能数 GB），许可须本人确认。提交设备名称即创建并启动，保留已有设备。' '0;32'
+    android_log "日志位置：${LOG_FILE}（确认后创建；--check / --help 不写日志）" '0;32'
     if (( $# > 1 )); then
         android_log '✖ 参数过多。' '1;31'
         exit 2
@@ -1774,11 +1770,11 @@ show_script_intro_and_wait() {
         android_log '✖ 请在可交互终端或双击 .command 执行；无交互检查请用 --check。' '1;31'
         exit 1
     fi
-    local answer=""
-    if ! IFS= read -r "?$(jobs_prompt_render "已了解用途，按回车继续，非空输入取消：")" answer || [[ -n "$answer" ]]; then
-        android_log '➤ 已取消，未执行后续操作。'
-        exit 0
-    fi
+    local jobs_intro_reply
+    while true; do
+      IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 0
+      [[ -z "$jobs_intro_reply" ]] && break
+    done
 }
 # 确认后初始化选项与独立日志；只读入口没有文件写入。
 android_initialize_runtime() {

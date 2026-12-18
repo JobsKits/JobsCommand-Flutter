@@ -21,7 +21,7 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、运行与交付</span><!-- jobs-toc:heading-end -->
 
-此目录包含 46 个 Windows 原生 PowerShell 入口，每个配套同名 .cmd。双击 .cmd 后先读内置自述，回车继续，其它输入取消。使用 Windows PowerShell 5.1 或更新版本；.ps1 / .psm1 为 UTF-8 BOM，中文在 5.1 中可正确读取。.cmd 的 ExecutionPolicy Bypass 只作用于本次进程，不永久修改系统策略。
+此目录包含 46 个 Windows 原生 PowerShell 入口，每个配套同名 .cmd。双击 .cmd 后先读绿色自述，直接回车继续，非空输入会重新提示。使用 Windows PowerShell 5.1 或更新版本；.ps1 / .psm1 为 UTF-8 BOM，中文在 5.1 中可正确读取。.cmd 的 ExecutionPolicy Bypass 只作用于本次进程，不永久修改系统策略。
 
 CMD 入口先关闭继承的延迟展开，保留路径和参数中的 `!`；企业组策略仍优先。
 

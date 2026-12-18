@@ -199,14 +199,15 @@ function Read-JobsAndroidInput {
 }
 function Show-JobsAndroidIntro {
     param([string]$Sdk)
-    Write-JobsEnterChoiceText ('Jobs Android 模拟器 · 来源：' + $PSScriptRoot) -ForegroundColor Cyan
-    Write-JobsEnterChoiceText ('继续后自动体检并补齐 SDK 根目录、Java 21、Command-Line Tools、Emulator 和 ADB；健康依赖直接复用，损坏工具自动修复一次并复检。' + [Environment]::NewLine +
-        'SDK 目标：' + $Sdk + [Environment]::NewLine + '缺失 Java 安装到当前用户目录：' + (Get-JobsAndroidJavaRoot) + [Environment]::NewLine +
-        '下载来源：Google Android SDK 官方源、Adoptium 官方 API / Temurin 21；归档校验后使用。' + [Environment]::NewLine +
-        '缺少镜像时自动查询官方稳定清单，选择后直接安装；SDK 许可证由官方工具交给本人确认，不自动回答 yes。' + [Environment]::NewLine +
-        '新建时选定机型和系统后输入模拟器名称，直接回车使用默认名并创建启动。' + [Environment]::NewLine +
-        '保留已有 AVD、镜像及健康工具，不修改全局 PATH / JAVA_HOME、代理或系统功能；损坏工具替换失败时会停止。')
-    if ((Read-JobsAndroidInput '直接回车开始，任意非空输入取消').Length -gt 0) { throw '已取消。' }
+    Write-JobsEnterChoiceText ('Jobs Android 模拟器 · 来源：' + $PSScriptRoot) -ForegroundColor Green
+    Write-JobsEnterChoiceText ('检查并补齐 Java 21、SDK、命令行工具、Emulator 和 ADB。SDK 目录：' + $Sdk) -ForegroundColor Green
+    Write-JobsEnterChoiceText ('从 Google 和 Adoptium 获取缺失工具，Java 安装到 ' + (Get-JobsAndroidJavaRoot)) -ForegroundColor Green
+    Write-JobsEnterChoiceText '选择机型与系统，缺少镜像时下载，许可由本人确认。新建时提交名称即创建启动，保留已有 AVD。' -ForegroundColor Green
+    do {
+        Write-JobsEnterChoiceText '直接按回车继续，Ctrl+C 取消：' -NoNewline -Question
+        $introAnswer = [Console]::ReadLine()
+        if ($null -eq $introAnswer) { throw '输入已结束，已取消。' }
+    } while ($introAnswer.Length -ne 0)
 }
 function Get-JobsAndroidArchitecture {
     $architecture = $env:PROCESSOR_ARCHITEW6432

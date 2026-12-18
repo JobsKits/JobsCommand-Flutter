@@ -740,12 +740,16 @@ function Invoke-JobsHarmonySimulatorAction {
     if (-not (Test-JobsHarmonyDesktop $Target)) { throw '此入口仅适用于系统桌面空白。' }
     Remove-Variable -Name HarmonyLog -Scope Script -ErrorAction SilentlyContinue
     $script:HarmonyLicensesConfirmed = $false
-    Write-JobsEnterChoiceText ('Jobs 新建 Harmony 模拟器 · 来源：' + $PSScriptRoot) -ForegroundColor Cyan
-    Write-JobsEnterChoiceText '仅支持 x64 Windows 10 / 11 物理机。缺少兼容工具时，从 SDL 目录发现 Windows x64 CLT（约 2.60 GB），核对已审阅制品的大小和 SHA-256 后安装。'
-    Write-JobsEnterChoiceText '回车授权校验并安装缺失工具依赖到独立目录；健康工具不升级。缺镜像时读取官方清单，按实际清单选择所需稳定手机镜像；选定机型和系统后可输入模拟器名称，直接回车使用默认名。提交名称即创建并启动。键盘选择器缺失时沿当前流程准备 fzf。'
-    Write-JobsEnterChoiceText '华为官网下载工具需登录；SDL 是工具包的替代下载源，不含系统镜像。下载或启动前展示随附许可原文，回车表示本人同意；非空输入取消。不覆盖旧实例、不改系统代理或持久 PATH；仅当前流程刷新所需工具搜索路径。'
-    Write-JobsEnterChoiceText '手机等模拟器受官方中国大陆使用区域限制；需要账号授权的镜像请在 DevEco Studio 操作，不绕过限制。'
-    if ((Read-JobsHarmonyInput '直接回车检查并选择，任意非空输入取消').Length -gt 0) { throw '已取消。' }
+    Write-JobsEnterChoiceText ('Jobs 新建 Harmony 模拟器 · 来源：' + $PSScriptRoot) -ForegroundColor Green
+    Write-JobsEnterChoiceText '仅支持 x64 Windows 10 / 11 物理机。缺少兼容工具时，从 SDL 目录发现 Windows x64 CLT（约 2.60 GB），核对已审阅制品的大小和 SHA-256 后安装。' -ForegroundColor Green
+    Write-JobsEnterChoiceText '回车授权校验并安装缺失工具依赖到独立目录；健康工具不升级。缺镜像时读取官方清单，按实际清单选择所需稳定手机镜像；选定机型和系统后可输入模拟器名称，直接回车使用默认名。提交名称即创建并启动。键盘选择器缺失时沿当前流程准备 fzf。' -ForegroundColor Green
+    Write-JobsEnterChoiceText '华为官网下载工具需登录；SDL 是工具包的替代下载源，不含系统镜像。下载或启动前展示随附许可原文，回车表示本人同意；非空输入取消。不覆盖旧实例、不改系统代理或持久 PATH；仅当前流程刷新所需工具搜索路径。' -ForegroundColor Green
+    Write-JobsEnterChoiceText '手机等模拟器受官方中国大陆使用区域限制；需要账号授权的镜像请在 DevEco Studio 操作，不绕过限制。' -ForegroundColor Green
+    do {
+        Write-JobsEnterChoiceText '直接按回车继续，Ctrl+C 取消：' -NoNewline -Question
+        $introAnswer = [Console]::ReadLine()
+        if ($null -eq $introAnswer) { throw '输入已结束，已取消。' }
+    } while ($introAnswer.Length -ne 0)
     $logDirectory = Join-Path (Get-JobsInstallRoot) 'logs'
     [void][IO.Directory]::CreateDirectory($logDirectory)
     $script:HarmonyLog = Join-Path $logDirectory ('create-' + (Get-Date -Format 'yyyy-MM-dd-HH-mm-ss') + '-' + [guid]::NewGuid().ToString('N') + '.log')

@@ -1,11 +1,10 @@
 #!/bin/zsh
 # 脚本自述：
 # - 脚本名称：【MacOS】🌞颜色格式的转换.command
-# - 核心用途：执行“🌞颜色格式的转换”对应的自动化任务。
-# - 影响范围：可能修改当前项目、用户环境或脚本指定的目标。
+# - 用途与影响：输入颜色值，预览色块并转换为多种颜色格式。
 # - 运行提示：运行后会先打印内置自述；终端模式按回车确认后继续，按 Ctrl+C 可取消。
 # 打印脚本内置自述，并按运行入口决定是否等待用户确认。
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题和正文统一绿色；非彩色终端输出纯文本。
 # >>> Jobs terminal style protection v1 >>>
 # 临时保护当前终端配色，业务进程自行管理原有退出清理。
 jobs_terminal_style_run() {
@@ -855,39 +854,32 @@ jobs_prompt_tee() {
 
 jobs_intro_style() {
   local intro_color=0
-  if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
-     [ -z "${NO_COLOR+x}" ] && [ "${PLAIN_OUTPUT:-0}" != 1 ] &&
-     [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]; then
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
     intro_color=1
   fi
-  /usr/bin/awk -v color="$intro_color" -v role="${1:-body}" '
+  /usr/bin/awk -v color="$intro_color" '
     BEGIN { esc = sprintf("%c", 27) }
     {
       gsub(esc "\\[[0-9;]*m", "")
       gsub(/\\(033|e|x1[bB])\[[0-9;]*m/, "")
       if (!color || $0 ~ /^[[:space:]]*$/) { print; next }
-      numbered = ($0 ~ /^[[:space:]➤ℹ🔹✔⚠]*([0-9]+[、.)）]|[0-9]+️⃣|[-•])/)
-      heading = ($0 ~ /^[[:space:]]*#{1,6}[[:space:]]/ || $0 ~ /[：:][[:space:]]*$/ || $0 ~ /^[[:space:]]*[=━─-]{3}/)
-      title = (!numbered && (role == "title" || heading))
-      if (role == "auto" && !seen && !numbered) title = 1
-      if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc "[0;32m", $0, esc "[0m"
     }
-  ' | jobs_prompt_filter
+  ' | jobs_url_format "$intro_color" 1
 }
 # 先展示用途与影响，并按本入口协议完成防误触确认。
 show_script_intro_and_wait() {
-  print -r -- '============================== 脚本内置自述 ==============================' | jobs_intro_style title
   print -r -- '脚本名称：【MacOS】🌞颜色格式的转换.command' | jobs_intro_style title
-  print -r -- '核心用途：执行“🌞颜色格式的转换”对应的自动化任务。' | jobs_intro_style body
-  print -r -- '影响范围：可能修改当前项目、用户环境或脚本指定的目标。' | jobs_intro_style body
-  print -r -- '取消方式：确认前按 Ctrl+C 终止，不会继续执行后续业务。' | jobs_intro_style body
-  print -r -- '============================================================================' | jobs_intro_style title
+  print -r -- '输入颜色值，预览色块并转换为多种颜色格式。' | jobs_intro_style body
   if [[ ! -t 0 ]]; then
     print -u2 -r -- '当前没有可交互输入，请在终端中重新运行。'
     return 1
   fi
-  read -r "?$(jobs_prompt_render "👉 已了解脚本用途与影响，按回车继续；按 Ctrl+C 取消：")" _ || exit 130
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 130
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 执行入口下沉后的完整业务流程和控制逻辑。
 # 执行当前流程中的独立业务步骤：set。
@@ -931,49 +923,6 @@ bold_echo()      { log "\033[1m$1\033[0m"; }
 # 按当前输出级别记录终端信息，并同步写入脚本日志。
 underline_echo() { log "\033[4m$1\033[0m"; }
 # ---------- 内置自述 ----------
-jobs_cor_show_readme_and_wait() {
-  # 执行当前流程中的独立业务步骤：clear。
-  clear 2>/dev/null || true
-  # 执行当前流程中的独立业务步骤：cat。
-  cat <<'EOFREADME' | tee -a "$LOG_FILE" | jobs_intro_style auto | jobs_prompt_filter
-============================================================
-cor - 颜色转换 / 终端色块预览
-============================================================
-
-功能：
-  转换 HEX / RGB / RGBA / 0xAARRGGBB，并在 macOS 终端直接显示色块。
-
-支持输入：
-  #D2D4DE
-  D2D4DE
-  #D2D4DE80
-  D2D4DE80
-  #ABC
-  #ABCF
-  rgb(210,212,222)
-  rgba(210,212,222,0.5)
-  0x80D2D4DE       按 0xAARRGGBB 解析
-  0xD2D4DE         按 0xRRGGBB 解析
-
-说明：
-  - macOS Terminal.app / iTerm2 / VS Code 终端默认使用 24-bit True Color 预览。
-  - 透明度无法由终端背景色真实呈现；色块预览按 RGB 原色显示，Alpha 只参与格式转换。
-  - 日志路径：/tmp/cor.log
-============================================================
-EOFREADME
-
-  # 根据当前条件选择对应的执行分支。
-  if [[ -t 0 && "${JOBS_MAC_ENV_SKIP_README:-}" != "1" ]]; then
-    # 执行当前流程中的独立业务步骤：log。
-    log "" | jobs_intro_style body
-    # 执行当前流程中的独立业务步骤：warm_echo。
-    warm_echo "按回车继续执行 cor..." | jobs_intro_style body | jobs_prompt_filter 1
-    # 初始化当前流程后续步骤需要使用的变量。
-    local _answer=""
-    # 初始化当前流程后续步骤需要使用的变量。
-    IFS= read -r _answer
-  fi
-}
 # ---------- 基础工具 ----------
 jobs_cor_supports_truecolor() {
   emulate -L zsh
@@ -1381,7 +1330,6 @@ cor() {
 # ---------- 主流程统一收口 ----------
 jobs_cor_main() {
   # 展示脚本说明并等待用户确认影响范围。
-  jobs_cor_show_readme_and_wait
   # 执行当前流程中的独立业务步骤：cor。
   cor "$@"
 }

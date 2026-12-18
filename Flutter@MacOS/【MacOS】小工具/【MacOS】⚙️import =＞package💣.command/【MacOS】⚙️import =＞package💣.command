@@ -861,12 +861,10 @@ LOG_FILE=""
 READ_ONLY=0
 # 为内置自述提供红色标题、蓝色正文与纯文本回退。
 intro_line() {
-  local role="$1" message="$2" code="0;34"
-  [[ "$role" == title ]] && code="1;31"
-  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" ]]; then
-    printf '\033[%sm%s\033[0m\n' "$code" "$message"
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$2"
   else
-    print -r -- "$message"
+    print -r -- "$2"
   fi
 }
 # 第一屏直接说明实际用途；只读检查和帮助入口不等待输入。
@@ -889,8 +887,11 @@ show_script_intro_and_wait() {
   intro_line body '4、--check / --dry-run 不写项目、日志或备份；正常运行日志在系统临时目录。'
   (( preview )) && return 0
   [[ -t 0 ]] || { print -u2 -r -- '✖ 写入模式需要可交互终端；只读预览请使用 --check。'; exit 1; }
-  IFS= read -r "answer?$(jobs_prompt_render '已了解用途与范围，按回车继续查看计划；非空取消：')" || exit 0
-  [[ -z "$answer" ]] || exit 0
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 0
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 集中初始化进程选项与脚本定位，不改用户环境或创建日志。
 initialize_runtime() {

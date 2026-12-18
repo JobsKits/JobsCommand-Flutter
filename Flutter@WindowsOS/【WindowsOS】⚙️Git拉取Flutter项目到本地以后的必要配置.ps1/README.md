@@ -48,7 +48,7 @@
 & './【WindowsOS】⚙️Git拉取Flutter项目到本地以后的必要配置.ps1' -TargetPath 'D:\Projects\Example' -Plan
 ```
 
-删除 `-Plan` 才进入真实执行。主入口显示内置自述，回车继续，其它输入取消；具体写操作还有上文说明的确认。路径含空格或中文用引号。分发时保留整个 `Flutter@WindowsOS/` 目录，不能只拷贝一个入口。`.cmd` 的执行策略参数仅作用于本次进程，不永久改变系统策略。
+删除 `-Plan` 才进入真实执行。主入口显示绿色自述，直接回车继续，非空输入会重新提示；具体写操作还有上文说明的确认。路径含空格或中文用引号。分发时保留整个 `Flutter@WindowsOS/` 目录，不能只拷贝一个入口。`.cmd` 的执行策略参数仅作用于本次进程，不永久改变系统策略。
 
 ## <span id="jobs-toc-heading-5" data-jobs-toc="v2">四、能力边界与恢复 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

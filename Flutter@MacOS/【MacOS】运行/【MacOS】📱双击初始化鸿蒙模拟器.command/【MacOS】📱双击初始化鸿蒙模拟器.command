@@ -1722,26 +1722,21 @@ typeset -a HS_ROWS=()
 
 # 按职责渲染内置自述，同时保持日志纯文本。
 hs_intro_line() {
-  local role="$1" message="$2"
-  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" ]]; then
-    if [[ "$role" == title ]]; then
-      printf '\033[1;31m%s\033[0m\n' "$message"
-    else
-      printf '\033[0;34m%s\033[0m\n' "$message"
-    fi
+  if [[ -t 1 ]] && jobs_prompt_color_ready; then
+    printf '\033[0;32m%s\033[0m\n' "$2"
   else
-    print -r -- "$message"
+    print -r -- "$2"
   fi
 }
 # 任何运行入口先展示固定说明，帮助和只读检查由后续流程直接分流。
 hs_show_intro() {
   hs_intro_line title '━━━━━━━━━━ 新建 Harmony 模拟器 ━━━━━━━━━━'
   hs_intro_line body '1、仅支持 Apple Silicon macOS 与具备 -create / -imageList 的官方 DevEco Emulator（6.1.0 Beta1+）。'
-  jobs_prompt_output hs_intro_line body '2、缺系统镜像时自动读取官方清单，回车选择最新稳定版手机镜像并下载；选好机型与系统后输入名称或直接回车用默认名，提交即创建并按需启动。'
-  jobs_prompt_output hs_intro_line body '3、下载或启动前展示工具随附的许可原文，回车表示本人同意；任意非空输入取消。不改代理或 Shell 配置。'
-  jobs_prompt_output hs_intro_line body '4、回车授权缺工具时从 SDL 第三方镜像免登录下载 Mac ARM64 CLT（约 2.03 GB），校验后新增独立目录；健康工具不升级。'
+  hs_intro_line body '2、缺系统镜像时自动读取官方清单，回车选择最新稳定版手机镜像并下载；选好机型与系统后输入名称或直接回车用默认名，提交即创建并按需启动。'
+  hs_intro_line body '3、下载或启动前展示工具随附的许可原文，回车表示本人同意；任意非空输入取消。不改代理或 Shell 配置。'
+  hs_intro_line body '4、回车授权缺工具时从 SDL 第三方镜像免登录下载 Mac ARM64 CLT（约 2.03 GB），校验后新增独立目录；健康工具不升级。'
   hs_intro_line body '   华为官网下载工具需登录；SDL 替代工具包下载，系统镜像由官方 Emulator 下载（可能数 GB），保留已有设备与镜像。'
-  jobs_prompt_output hs_intro_line body '5、首屏回车继续，非空输入取消；命名时 Ctrl+C 取消；--prepare 仅准备，--check 只读查询，日志在系统临时目录 JobsHarmonySimulator.* 中。'
+  hs_intro_line body '5、Ctrl+C 取消；--prepare 仅准备，--check 只读查询，日志在系统临时目录 JobsHarmonySimulator.* 中。'
 }
 
 # 说明模拟器用途、参数、资源变化和取消方式。
@@ -2498,8 +2493,11 @@ hs_dispatch() {
   if (( ! HS_CHECK )); then
     [[ -t 0 ]] || { hs_error '请在可交互终端运行；无交互时只能使用 --check / --help。'; return 1; }
     local answer=""
-    IFS= read -r "answer?$(jobs_prompt_render '已了解用途与影响，按回车继续；非空输入 / Ctrl+C 取消：')" || return 130
-    [[ -z "$answer" ]] || { hs_log '已取消，未安装工具或创建模拟器。'; return 0; }
+    local jobs_intro_reply
+    while true; do
+      IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || return 130
+      [[ -z "$jobs_intro_reply" ]] && break
+    done
   fi
   hs_check_host || return $?
   (( HS_CHECK )) || hs_initialize_log || return $?

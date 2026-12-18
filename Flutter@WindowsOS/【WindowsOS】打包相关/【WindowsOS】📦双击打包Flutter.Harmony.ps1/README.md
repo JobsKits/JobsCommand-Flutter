@@ -54,7 +54,7 @@ $env:DEVECO_STUDIO_HOME = 'C:\Program Files\Huawei\DevEco Studio'
   -Mode release
 ```
 
-显示自述后回车继续，其它输入取消；运行中 `Ctrl+C` 终止。只把工具环境用于当前进程及其构建子进程，结束后恢复；不持久修改用户 PATH、代理或执行策略。`.cmd` 的 `ExecutionPolicy Bypass` 仅作用于本次 PowerShell。
+显示绿色自述后直接回车继续，非空输入会重新提示；运行中 `Ctrl+C` 终止。只把工具环境用于当前进程及其构建子进程，结束后恢复；不持久修改用户 PATH、代理或执行策略。`.cmd` 的 `ExecutionPolicy Bypass` 仅作用于本次 PowerShell。
 
 ## 四、<span id="results">结果与排查</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

@@ -430,9 +430,7 @@ warn_echo() { color_log '1;33' "⚠ $1"; }
 error_echo() { color_log '1;31' "✖ $1"; }
 # 自述标题红色加粗，正文蓝色常规字重。
 intro_line() {
-  local style='0;34'
-  [[ "$1" == title ]] && style='1;31'
-  color_log "$style" "$2"
+  color_log '0;32' "$2"
 }
 # 首先展示固定自述，确认之前不写日志或改动工程。
 show_script_intro_and_wait() {
@@ -444,7 +442,7 @@ show_script_intro_and_wait() {
   intro_line body '2、依赖：鸿蒙适配 Flutter → Dart / 鸿蒙 SDK → Node / ohpm / Hvigor / Java。'
   intro_line body '3、影响：联网解析依赖、执行工程构建与现有签名配置，写入缓存和构建目录。'
   intro_line body '4、策略：已有 Flutter 缺失的 Dart / 引擎先检测网络并自动补齐，失败持续重试，Ctrl+C 结束；不升级工具链、不创建 ohos、不修改证书或系统配置。'
-  jobs_prompt_output intro_line body '5、先确认工程根目录，再回车开始；Ctrl+C / EOF 取消，--check 只检查工程清单。'
+  intro_line body '5、先确认工程根目录，再回车开始；Ctrl+C / EOF 取消，--check 只检查工程清单。'
   intro_line body "日志：$LOG_FILE"
   intro_line title '===================================================='
   [[ "${1:-}" == --help || "${1:-}" == --check ]] && return 0
@@ -452,8 +450,11 @@ show_script_intro_and_wait() {
     error_echo '没有交互输入，请在终端运行，或使用 --check 只读检查。'
     exit 1
   fi
-  local answer=""
-  IFS= read -r "answer?$(jobs_prompt_render '👉 按回车继续；Ctrl+C 取消：')" || exit 1
+  local jobs_intro_reply
+  while true; do
+    IFS= read -r "jobs_intro_reply?$(jobs_prompt_render '直接按回车继续，Ctrl+C 取消：')" || exit 1
+    [[ -z "$jobs_intro_reply" ]] && break
+  done
 }
 # 确认后配置当前进程和日志，保留调用者 PATH 优先级。
 initialize_script_runtime() {
