@@ -2,7 +2,19 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、目录与运行](#jobs-toc-heading-2)
+- [二、输出与范围](#jobs-toc-heading-3)
+- [三、日志与排查](#jobs-toc-heading-4)
+- [四、运行规则补充（脚本统一）](#jobs-toc-heading-5)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -19,7 +31,7 @@
 | 重复提取同一项目 | 每次产生不同名称，不覆盖旧结果。 |
 | 缓存缺失、版本不匹配、解析过期 | 停止并提示先执行 `flutter pub get`；不会自动下载或更新依赖。 |
 
-## 一、目录与运行 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、目录与运行 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 ```text
 【MacOS】🧪提取Flutter第三方依赖.command/
@@ -47,7 +59,7 @@
 
 4、等待逐包显示来源、版本和目标，查看完成路径与日志。失败会给出原因，不把部分复制显示为完整成功。
 
-## 二、输出与范围 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、输出与范围 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 ```text
 FlutterDependencies-项目名-UTC时间-随机标识/
@@ -68,7 +80,7 @@ FlutterDependencies-项目名-UTC时间-随机标识/
 
 Pub 的解析与缓存机制见 [Dart pub get](https://dart.dev/tools/pub/cmd/pub-get)；共享解析行为见 [Pub workspaces](https://dart.dev/tools/pub/workspaces)。
 
-## 三、日志与排查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、日志与排查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 日志在自述确认后，以私有权限创建于系统临时目录 `${TMPDIR:-/tmp/}`，普通文件名称为 `JobsFlutterDependencyExtractor.随机标识`，准确路径显示在终端。日志同步保存逐包本地来源、目标、失败原因与最终结果，不展开远端认证 URL。
 
@@ -88,7 +100,7 @@ Pub 的解析与缓存机制见 [Dart pub get](https://dart.dev/tools/pub/cmd/pu
 
 **终端配色保护：** 独立运行时，在支持完整保存与恢复配色的交互终端中临时使用黑底白字及统一强调色；正常结束、失败或可捕获中断后恢复进入前的配色，不修改终端全局偏好或 Shell 启动配置。不支持完整保护、无交互终端、`NO_COLOR`、既有纯文本模式和 Sourcetree 场景不切换配色，并沿用纯文本输出约定。强制终止（如 `kill -9`）无法由脚本自身保证恢复，请使用运行时显示的独立恢复入口。
 
-## 四、运行规则补充（脚本统一） <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-5" data-jobs-toc="v2">四、运行规则补充（脚本统一） <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本轮按所选职责准备必要依赖；健康工具直接复用，缺失/损坏才条件获取并刷新当前进程路径后复检。临时网络失败持续重试，Ctrl+C/EOF 或确定的本地、版本、许可错误停止；只读、未选及卸载不因检查触发安装。原生GUI安装、系统权限、目标SDK构建与设备流程尚待对应系统实机验证。
 

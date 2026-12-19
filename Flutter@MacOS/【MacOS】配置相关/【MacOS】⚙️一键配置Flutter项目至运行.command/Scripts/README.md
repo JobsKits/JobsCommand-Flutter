@@ -2,7 +2,18 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、职责与调用](#jobs-toc-heading-2)
+- [二、输入输出与边界](#jobs-toc-heading-3)
+- [生成的工程命令入口](#jobs-toc-heading-4)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -10,7 +21,7 @@
 
 本目录承载[主入口](../README.md)的工程配置、SDK 绑定、工具准备与设备运行模块。日常使用主入口完成确认与编排，分发时保留本目录，不从其它仓库动态读取实现。
 
-## 一、职责与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、职责与调用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 文件 | 当前职责 |
 | --- | --- |
@@ -18,7 +29,7 @@
 | [project_config.py](./project_config.py/project_config.py) | 读取/校验 JSON 和路径；生成工程环境、编辑器配置与启动器；备份/恢复 FVM 绑定；从标准输入筛选设备 |
 | [vendor/CreateHarmonySimulator.zsh](./vendor/CreateHarmonySimulator.zsh) | 随包鸿蒙模拟器快照，提供工具/镜像发现、许可、实例创建与启动；由工作流调用 |
 
-## 二、输入输出与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、输入输出与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 工程根目录由主入口校验，须有 `pubspec.yaml` 与 `lib/`。SDK 默认通过 [**FVM**](https://fvm.app) 仅绑定工程；全局模式另需精确 `YES`。工具依赖、版本、下载来源、许可和真实设备限制见[主说明](../README.md)。
 
@@ -33,7 +44,7 @@
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
 
 
-## 生成的工程命令入口
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">生成的工程命令入口</span><!-- jobs-toc:heading-end -->
 
 `project_config.py` 为 `.jobs-flutter/flutter` 同时复制网络适配器与选路模块，资源都从生成入口自身相对定位，工程整体移动后可继续使用，不依赖原配置包位置。`--version`、`precache`、SDK升级保留SDK获取持续重试和取消码；普通业务先准备Dart，明确构建目标或设备平台再预缓存对应SDK，最后仅执行一次原业务并返回原码。平台未确定时，只检测当前engine代表制品通道，业务失败不重放。
 

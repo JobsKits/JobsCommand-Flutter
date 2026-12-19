@@ -2,7 +2,21 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、运行方式与结果](#quickstart)
+- [二、执行顺序与确认](#workflow)
+- [三、版本、来源与环境范围](#materials)
+- [四、工程文件与后续使用](#project-files)
+- [五、签名、插件与常见失败](#limits)
+- [六、文件、日志与验证](#files-validation)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 

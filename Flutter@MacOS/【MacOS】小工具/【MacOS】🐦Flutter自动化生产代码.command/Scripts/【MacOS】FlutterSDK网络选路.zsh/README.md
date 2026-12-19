@@ -2,7 +2,21 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、调用契约](#jobs-toc-heading-2)
+- [二、POSIX / Bash 入口](#jobs-toc-heading-3)
+- [三、策略与边界](#jobs-toc-heading-4)
+- [四、原源、离线镜像与调用补充](#jobs-toc-heading-5)
+- [五、管理器运行时与取消](#jobs-toc-heading-6)
+- [六、本包调用与验证](#jobs-toc-heading-7)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -10,7 +24,7 @@
 
 此目录是自含 [**MacOS**](https://www.apple.com/macos/) zsh 模块，可整体复制到独立脚本包，也可将 `JOBS_FLUTTER_ROUTE_BEGIN` / `END` 内函数原样嵌入单文件。没有运行时仓库绝对路径依赖；依赖 MacOS 自带 zsh、curl、JXA、[**Git**](https://git-scm.com/)、scutil、Perl 和基础命令。只处理环境准备，不调用业务构建。
 
-## 一、调用契约 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、调用契约 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - `jobs_flutter_sdk_retry 标题 日志 SDK根 目标版本 命令 参数…`：SDK获取失败持续重试，失败后使选路缓存失效并重新检测；Ctrl+C / TERM / HUP 只清理本轮自有子树。调用方只传 `fvm install/use`、`flutter --version/precache/upgrade` 或可重复执行的SDK下载步骤，不能包装整个业务构建。
 - `jobs_flutter_sdk_once 标题 日志 SDK根 目标版本 命令 参数…`：网络准备等待可用路线，真实命令只执行一次，原码返回。普通 pub/run/analyze/build 应先单独准备SDK，再通过此接口运行一次。
@@ -22,7 +36,7 @@
 
 `git` 保持 `JOBS_FLUTTER_ROUTE_SOURCE_URL` 原repo，向当前版本的目标ref执行有界 `ls-remote`，比较已知网络路线；可设置 `JOBS_FLUTTER_ROUTE_GIT_REF`。`source` 保持该变量中的原始安装器URL，验证真实小正文及错误页；可用 `JOBS_FLUTTER_ROUTE_EXPECTED_TEXT` 提供必须存在的正文标记。两者均不替换repo/URL，不写Git配置。`fvm install` 支持 `--no-setup` 时应先分离Git获取，再对所装SDK的 `--version` 初始化做制品检测；旧FVM组合通道需明确说明，不能声称下游已按另一来源测速。
 
-## 二、POSIX / Bash 入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、POSIX / Bash 入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 保留原解释器与交互，只把准备和SDK命令转给包内模块；不要用heredoc抢走SDK命令stdin：
 
@@ -35,7 +49,7 @@ JOBS_FLUTTER_ROUTE_CACHE_DIR="$JOBS_ROUTE_CACHE_DIR" \
 
 CLI还支持 `--once`（参数相同）及 `-- 命令 参数…`（从 `JOBS_FLUTTER_ROUTE_SDK_ROOT` / `VERSION` / `LOG` 读取上下文）。实际入口应以自身位置解析包内模块，不能依赖启动目录。多次CLI调用共用上述本任务私有缓存目录；zsh函数调用自动保留任务缓存。
 
-## 三、策略与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、策略与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 自动获取公开 SDK 时，优先读取 `JOBS_DOWNLOAD_REGION`。未指定时，最多用 3 秒从 [**Cloudflare**](https://www.cloudflare.com/) 的 trace 响应读取地区码。仅当出口明确为中国大陆（`CN`）时才探测并优先使用大陆镜像。用户指定的源、代理及空值保持原样。
 - 境外或地区未知时，公开 SDK 只比较 [**Google Cloud Storage**](https://cloud.google.com/storage/) 的 `storage.googleapis.com` 和 `storage-download.googleapis.com`。主站首字节耗时小于 3 秒且样本速度至少 128 KiB/s 时优先直连，未达标时按有效样本的吞吐和首字节耗时选择。失败重测也不加入大陆镜像。
@@ -50,7 +64,7 @@ CLI还支持 `--once`（参数相同）及 `-- 命令 参数…`（从 `JOBS_FLU
 - 本模块仅选择路线。完整分发仍须按发布SHA / SDK工具原有摘要校验，目标版本展示与真实安装验收分别进行。
 
 
-## 四、原源、离线镜像与调用补充 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-5" data-jobs-toc="v2">四、原源、离线镜像与调用补充 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - `--fvm-install 标题 日志 FVM命令 版本 [install原参数…]` 在支持 `--no-setup` 时分开检测原Git来源和SDK制品，再补齐目标Dart；显式 `--no-setup` 保留仅获取源码的意图。上下文仅管道筛选来源与缓存路径，不保存包含环境的完整JSON。
 - `--flutter-upgrade 标题 日志 SDK根 请求channel [原完整upgrade命令…]` 保留SDK原remote/ref，在同一选中环境核对Git后升级；私有分支的现有engine样本明确只代表制品网络通道。
@@ -60,7 +74,7 @@ CLI还支持 `--once`（参数相同）及 `-- 命令 参数…`（从 `JOBS_FLU
 - `JOBS_FLUTTER_ROUTE_CAPTURE_OUTPUT=1` 供直接SDK命令追加日志并保留stdout/stderr；已经自行记录日志的回调不要启用，防止重复捕获。普通业务使用 `--once`，SDK准备和业务执行分开，业务失败不重放。
 
 
-## 五、管理器运行时与取消 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-6" data-jobs-toc="v2">五、管理器运行时与取消 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 `jobs_flutter_fvm_runtime 标题 日志 FVM命令`（CLI `--fvm-runtime` 同参数）只在静态确认文本FVM入口依赖外部PATH Dart，且该Dart真实解析为Flutter的bin/dart shim时，先准备这一管理器实际运行时；MachO/AOT、独立Dart及engine stamp匹配的健康原生Dart直接复用。返回stdout保持空，日志/SDK进度走stderr，取消原码阻断后续FVM metadata。未知自改PATH或本地dart函数/alias的wrapper不猜运行依赖。
 
@@ -68,7 +82,7 @@ CLI还支持 `--once`（参数相同）及 `-- 命令 参数…`（从 `JOBS_FLU
 
 **终端配色保护：** 独立运行时，在支持完整保存与恢复配色的交互终端中临时使用黑底白字及统一强调色；正常结束、失败或可捕获中断后恢复进入前的配色，不修改终端全局偏好或 Shell 启动配置。不支持完整保护、无交互终端、`NO_COLOR`、既有纯文本模式和 Sourcetree 场景不切换配色，并沿用纯文本输出约定。强制终止（如 `kill -9`）无法由脚本自身保证恢复，请使用运行时显示的独立恢复入口。
 
-## 六、本包调用与验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-7" data-jobs-toc="v2">六、本包调用与验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本模块是随包 SDK 机器调用资源，保留原 argv、标准输入、标准输出和退出码，不新增阻塞自述或业务构建重试。请从上层代码生成入口选择任务，并保留完整 Scripts 目录；取消或失败由调用方停止后续生成。
 

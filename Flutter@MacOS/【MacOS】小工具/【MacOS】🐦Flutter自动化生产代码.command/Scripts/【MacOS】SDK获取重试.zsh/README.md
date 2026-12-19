@@ -2,7 +2,16 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、本包调用与验证](#jobs-toc-heading-2)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -14,7 +23,7 @@
 
 隔离验证使用临时假工具，覆盖先失败后成功、连续超时、取消、日志与机器输出；不执行真实 SDK 安装。
 
-## 一、本包调用与验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、本包调用与验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本模块是随包 SDK 机器调用资源，保留原 argv、标准输入、标准输出和退出码，不新增阻塞自述或业务构建重试。请从上层代码生成入口选择任务，并保留完整 Scripts 目录；取消或失败由调用方停止后续生成。
 

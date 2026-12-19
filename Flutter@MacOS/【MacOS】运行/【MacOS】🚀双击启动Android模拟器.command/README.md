@@ -2,11 +2,25 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、脚本用途](#jobs-toc-heading-2)
+- [二、运行方式](#jobs-toc-heading-3)
+- [三、选择、创建与启动](#jobs-toc-heading-4)
+- [四、环境与组件修复](#jobs-toc-heading-5)
+- [五、注意事项](#jobs-toc-heading-6)
+- [六、流程图](#jobs-toc-heading-7)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
-## 🔥 <font id=前言>前言</font>
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
 - 采用 Shell 脚本的原因：Shell 来自 [**macOS**](https://www.apple.com/macos/) 原生系统底层，虽然写法相对繁琐冗杂，但执行效率高，并且不需要额外介入 [**Ruby**](https://www.ruby-lang.org)、[**Python**](https://www.python.org) 等第三方运行环境，因此具备更好的移植性。
 - 本自述文件对应脚本：`【MacOS】🚀双击启动Android模拟器.command`。
@@ -27,7 +41,7 @@
 ✔ 创建依赖已就绪。
 ```
 
-## 一、脚本用途 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、脚本用途 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 项目 | 说明 |
 |---|---|
@@ -39,7 +53,7 @@
 | 是否含高风险命令 | 不删除或覆盖已有 AVD，不执行全量升级 / 清理 |
 | 验证方式 | `zsh -n`、真实环境 `--check`、隔离假 SDK 回归；真实安装 / 创建设备单独验收 |
 
-## 二、运行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、运行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 推荐双击 `.command` 运行。终端方式如下：
 
@@ -63,7 +77,7 @@
 /bin/zsh './【MacOS】🚀双击启动Android模拟器.command' --create
 ```
 
-## 三、选择、创建与启动 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、选择、创建与启动 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 1、按 `ANDROID_HOME` → `ANDROID_SDK_ROOT` → 用户标准 SDK 目录确定唯一 SDK；两项环境变量冲突时使用 `ANDROID_HOME`，仅对本次进程及其子进程统一。
 
@@ -79,7 +93,7 @@
 
 7、创建成功还会复查 AVD 列表，再后台启动 emulator。启动后仅确认进程仍在运行，Android 开机需要继续等待；终端关闭不会主动停止模拟器。
 
-## 四、环境与组件修复 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-5" data-jobs-toc="v2">四、环境与组件修复 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 首屏回车授权后，不存在的 SDK 根目录自动建立；路径不是普通绝对目录时明确停止，保留原有内容。可参考 [**Android Studio SDK Manager**](https://developer.android.com/studio/intro/update#sdk-manager) 官方说明。`--check` 始终不会建立目录或修复。
 - Java 优先复用配置项、Android Studio 内置 JBR、用户级 JDK 和系统安装，健康版本至少 17；全部不可用才自动安装匹配宿主架构的 [**Eclipse Temurin 21**](https://adoptium.net/installation/archives/)。仅访问 Adoptium 官方 API、Temurin 官方发布仓与受控 GitHub 资产主机，校验版本、架构、长度与 SHA256，在当前用户 Java 目录同卷 `0700` 临时目录解压，检查路径与链接边界，再排他发布独立版本；不改全局环境或 Shell 配置。SDK 报 Java class 版本不兼容时自动选择 / 补齐 Java 21 并重试原工具一次，仍失败即停止；[官方 JDK 兼容说明](https://developer.android.com/build/jdks)。
@@ -97,7 +111,7 @@
 
 - 兼容现有 SDK 工具链。[**sdkmanager**](https://developer.android.com/tools/sdkmanager)、[**avdmanager**](https://developer.android.com/tools/avdmanager) 和 [**emulator 命令行**](https://developer.android.com/studio/run/emulator-commandline) 官方文档已推荐迁移 Android CLI，本脚本保留仍受文档描述的既有调用，不擅自替换本机 SDK 管理方式。
 
-## 五、注意事项 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-6" data-jobs-toc="v2">五、注意事项 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 2026-10-23：隔离回归 50 组 / 356 断言通过，并真实运行 `--prepare` 验证一次首屏授权后自动补齐。Google 官方 ARM Command-line Tools 23.0 约 155 MB 归档经长度 / 摘要核对后安装到 SDK 独立版本目录，sdkmanager / avdmanager / emulator 复检通过；健康 SDK 与 Java 21 直接复用。未下载系统映像、接受 SDK 许可证或创建 / 启动真实 AVD。
 - 首次运行前建议先阅读本 README，再执行脚本。
@@ -106,7 +120,7 @@
 - 运行日志在系统临时目录，文件名为 `脚本名.进程号.log`；模拟器输出单独写入 `脚本名.进程号.AVD名.emulator.log`。确认前和只读入口不建日志，日志保持纯文本。
 - 双击入口与 Finder 功能包的 `Scripts/CreateAndroidSimulator.zsh` 保持逐字节一致，各自均可独立拷走；Finder 是否显示菜单由扩展负责，脚本只处理模拟器业务。
 
-## 六、流程图 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-7" data-jobs-toc="v2">六、流程图 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 ```mermaid
 flowchart TD

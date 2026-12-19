@@ -2,7 +2,19 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、入口与参数](#usage)
+- [二、工程与工具链](#requirements)
+- [三、执行、产物与失败](#outputs)
+- [四、验证与关联入口](#verification)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 

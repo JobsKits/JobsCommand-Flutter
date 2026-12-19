@@ -2,7 +2,16 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、运行与覆盖](#jobs-toc-heading-2)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -10,7 +19,7 @@
 
 通过 Python 标准库 unittest 启动系统 zsh，真实加载本包网络适配和选路模块，仅替换网络探测边界和 SDK 命令，不进行真实下载。
 
-## 一、运行与覆盖
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行与覆盖</span><!-- jobs-toc:heading-end -->
 
 从任意工作目录运行 `python3 -B <本目录>/test_sdk_network_adapter.py`。覆盖失败重新探测、Git 源与 ref、鸿蒙能力及预缓存、取消退出码、父进程环境恢复、带空格中文路径和随包移动。测试只在临时目录写日志与缓存，结束清理自身夹具。
 
